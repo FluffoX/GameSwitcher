@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.0
 
 - **Scenes:** profiles without a program, e.g. “Movie night” with HDR and sound through the TV. Create them with *Add… → New scene…*, set their actions like any profile and turn them on and off with *Start* next to the profile or in the tray menu under *Scenes* (only shown once a scene exists). A running scene takes precedence over a game; the game gets its own profile back when the scene ends.
 - **Any program:** *Add…* below the list now also offers the running programs, so a video player, an editor or a video call app can get its own profile.
