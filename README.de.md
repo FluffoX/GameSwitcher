@@ -4,13 +4,13 @@
 
 [English](README.md) | **Deutsch**
 
-Schaltet unter Windows 11 automatisch um, sobald du ein Spiel startest – und auf Wunsch nach dem Spielende alles wieder zurück.
+Schaltet unter Windows 11 automatisch um, sobald du ein Spiel oder ein beliebiges anderes Programm startest – und auf Wunsch danach alles wieder zurück. Mit **Szenen** schaltest du dieselben Einstellungen auch von Hand ein, z. B. für einen Filmabend.
 
 ![GameSwitcher](assets/screenshot.png)
 
 ## Funktionen
 
-**Beim Spielstart (jede Aktion lässt sich danach zurücksetzen)**
+**Beim Start eines Spiels oder Programms und beim Einschalten einer Szene (jede Aktion lässt sich am Ende zurücksetzen)**
 
 | Anzeige | Audio | System | Maus und Tastatur | Programme |
 |---|---|---|---|---|
@@ -23,19 +23,19 @@ Schaltet unter Windows 11 automatisch um, sobald du ein Spiel startest – und a
 
 **Grafik pro Spiel** (von Windows gespeichert, wie unter Einstellungen → Anzeige → Grafik): leistungsstarke Grafikkarte verwenden (bei PCs mit zwei Grafikchips) und Auto HDR für ein Spiel ein- oder ausschalten.
 
-**Profile pro Spiel** – ein Standardprofil für alle Spiele; jedes Spiel kann eigene Einstellungen bekommen.
+**Profile pro Spiel oder Programm** – ein Standardprofil für alle Spiele; jedes Spiel und jedes Programm kann eigene Einstellungen bekommen, jede Szene hat ihre eigenen.
 
 **Spielerkennung**
 - Installierte Spiele aus **Steam, Epic, GOG, Ubisoft, Xbox/Game Pass und EA** werden automatisch gefunden, dazu Spiele, die Windows über die Game Bar kennt. Eigene Spiele oder ganze Spieleordner lassen sich ergänzen.
 - Optional reagiert GameSwitcher auf jedes Spiel, das Windows erkennt, ohne es vorher anzuhaken.
 - **Start über GameSwitcher:** Spiele, die aus der Liste, über **Zuletzt gespielt** im Tray-Menü oder über eine Desktop-Verknüpfung von GameSwitcher (Rechtsklick auf ein Spiel) gestartet werden, bekommen ihr Profil *vor* dem Start – wichtig für Spiele, die HDR oder die Auflösung nur beim Start prüfen. Langsame Launcher bekommen bis zu zwei Minuten Zeit.
 - **Tastenkürzel** (Standard Strg+Alt+G) für einen manuellen Spielmodus, z. B. für Emulatoren oder Browserspiele.
-- **Nicht nur für Spiele:** Mit „Hinzufügen…“ unter der Liste bekommt jedes Programm ein Profil, z. B. ein Videoplayer mit HDR oder Teams mit Headset und Mikrofon.
-- **Szenen:** Profile ohne Programm, z. B. „Filmabend“ mit HDR und Ton über den Fernseher. Du legst sie mit „Hinzufügen… → Neue Szene…“ an und schaltest sie mit *Starten* neben dem Profil oder im Tray-Menü unter *Szenen* ein und wieder aus; eine laufende Szene hat Vorrang vor Spielen.
+- **Nicht nur für Spiele:** Jedes Programm kann ein Profil bekommen, z. B. ein Videoplayer mit HDR oder Teams mit Headset und Mikrofon (siehe [Programme und Szenen](#programme-und-szenen)).
+- **Szenen:** Profile ohne Programm, z. B. „Filmabend“ mit HDR und Ton über den Fernseher, die du im Fenster oder im Tray-Menü ein- und ausschaltest (siehe [Programme und Szenen](#programme-und-szenen)).
 - Reagiert innerhalb von etwa einer Sekunde.
 
 **Im Alltag**
-- **Symbol im Infobereich** mit Status, Pause (1 Std., 2 Std., bis zum Neustart), HDR-Umschalter und manuellem Spielmodus. Optional ist das Symbol selbst ein HDR-Schalter: Ein Klick schaltet HDR um, und das Symbol zeigt den Zustand (farbig mit grünem Punkt = an, grau = aus).
+- **Symbol im Infobereich** mit Status, Pause (1 Std., 2 Std., bis zum Neustart), HDR-Umschalter, manuellem Spielmodus und Szenen. Optional ist das Symbol selbst ein HDR-Schalter: Ein Klick schaltet HDR um, und das Symbol zeigt den Zustand (farbig mit grünem Punkt = an, grau = aus).
 - **Benachrichtigungen**, wenn Einstellungen übernommen und zurückgesetzt werden.
 - **Spielzeit** und „Zuletzt gespielt“ pro Spiel; Spiele direkt aus der Liste oder über **Zuletzt gespielt** im Tray-Menü starten. Nach dem Spiel zeigt eine Benachrichtigung, wie lange du gespielt hast.
 - **Statistik:** Spielzeit pro Tag oder Monat für die letzten 7 Tage, 30 Tage oder 12 Monate, aufgeteilt nach Spielen.
@@ -62,11 +62,39 @@ Schaltet unter Windows 11 automatisch um, sobald du ein Spiel startest – und a
 ![Spielzeit-Statistik](assets/screenshot-stats.png)
 </details>
 
+## Programme und Szenen
+
+### Programme
+
+GameSwitcher reagiert nicht nur auf Spiele. Klicke unten auf **„Hinzufügen…“** und wähle **„Aus laufenden Programmen…“** oder **„Programmdatei auswählen…“**. Das Programm erscheint angehakt in der Liste; wähle es rechts unter **Profil** und hake **„Eigene Einstellungen“** an. Beispiele:
+
+- **Videoplayer** (VLC, mpv): HDR an, Bildschirm-Standby verhindern.
+- **Teams, Zoom, Discord:** Headset als Audioausgabe und Mikrofon, Lautstärke 60 %.
+- **Bildbearbeitung oder Videoschnitt:** Energiesparplan „Höchstleistung“, ablenkende Programme wie Discord schließen.
+
+Wie bei Spielen wird alles angewendet, sobald das Programm läuft, und etwa 10 Sekunden nach dem Beenden zurückgesetzt.
+
+### Szenen
+
+Eine Szene ist ein Profil ohne Programm, das du von Hand ein- und ausschaltest.
+
+1. **Anlegen:** unten auf **„Hinzufügen…“ → „Neue Szene…“** klicken und einen Namen eingeben, z. B. „Filmabend“. Die Szene startet als Kopie des Standardprofils und ist rechts unter **Profil** als „Szene: Filmabend“ ausgewählt.
+2. **Einstellen:** rechts anhaken, was passieren soll, z. B. HDR einschalten, Ton über den Fernseher, Bildschirm-Standby verhindern. Mit „am Ende … wiederherstellen“ legst du fest, was beim Ausschalten zurückgesetzt wird. Alles wird sofort gespeichert.
+3. **Ein- und ausschalten:** im Fenster mit **„Starten“** / **„Beenden“** unter dem Profil oder im Tray-Menü (Rechtsklick auf das Symbol) unter **„Szenen“** – die aktive Szene hat ein Häkchen, ein zweiter Klick schaltet sie aus. Oben im Fenster steht dann „Aktiv: Filmabend“.
+
+Gut zu wissen:
+- Eine laufende Szene hat **Vorrang vor Spielen**. Schaltest du sie aus, bekommt ein laufendes Spiel sein Profil sofort zurück.
+- Wählst du eine andere Szene, wechselt GameSwitcher direkt dorthin.
+- Eine Szene läuft, bis du sie ausschaltest. Während einer Pause wird sie zurückgenommen und danach wieder angewendet.
+- **„Szene umbenennen…“** und **„Szene löschen“** stehen neben „Starten“. Grafik pro Programm und die Sperre der Windows-Taste gibt es bei Szenen nicht, weil sie ein Programm brauchen.
+
+Ideen: **Filmabend** (HDR, Ton über den Fernseher, kein Standby), **Videocall** (Headset und Mikrofon, Lautstärke 60 %), **Konzentriert arbeiten** (Discord und Steam schließen und am Ende wieder starten).
+
 ## Installation
 
 1. **`GameSwitcher-Setup-<version>.exe`** unter [Releases](https://github.com/FluffoX/GameSwitcher/releases/latest) herunterladen und ausführen. Administratorrechte sind nicht nötig; GameSwitcher wird nach `%LocalAppData%\Programs\GameSwitcher` installiert.
 2. Beim ersten Start fragt GameSwitcher, ob es mit Windows starten soll – mit **Ja** beantworten.
-3. Spiele anhaken und rechts festlegen, was beim Spielstart passieren soll. Fertig.
+3. Spiele oder Programme anhaken und rechts festlegen, was beim Start passieren soll. Fertig.
 
 > Windows kann *„Der Computer wurde durch Windows geschützt“* anzeigen, weil das Programm nicht code-signiert ist. Auf **Weitere Informationen → Trotzdem ausführen** klicken.
 
@@ -80,9 +108,9 @@ Zu jedem Release gibt es die SHA-256-Prüfsummen der Dateien in `SHA256SUMS.txt`
 
 ## Funktionsweise
 
-Der Hintergrunddienst (`GameSwitcher.exe --watcher`, bei der Anmeldung über die Aufgabenplanung gestartet) prüft jede Sekunde, ob ein ausgewähltes Spiel läuft, wendet die Aktionen seines Profils an und setzt sie etwa 10 Sekunden nach Spielende zurück (damit Launcher-Neustarts kein Hin und Her auslösen). GameSwitcher ist in C# (WinForms) geschrieben und nutzt das .NET Framework 4.8, das in Windows 10/11 enthalten ist – es braucht also keine zusätzliche Laufzeitumgebung: Das ganze Programm ist eine einzige kleine `GameSwitcher.exe` (etwa 250 KB) plus Übersetzungen und Symbol in `app\`. Der Hintergrunddienst braucht etwa 35 MB Arbeitsspeicher.
+Der Hintergrunddienst (`GameSwitcher.exe --watcher`, bei der Anmeldung über die Aufgabenplanung gestartet) prüft jede Sekunde, ob ein ausgewähltes Spiel oder Programm läuft oder eine Szene eingeschaltet ist, wendet die Aktionen des passenden Profils an und setzt sie etwa 10 Sekunden nach dem Beenden zurück (eine Szene sofort beim Ausschalten) (damit Launcher-Neustarts kein Hin und Her auslösen). GameSwitcher ist in C# (WinForms) geschrieben und nutzt das .NET Framework 4.8, das in Windows 10/11 enthalten ist – es braucht also keine zusätzliche Laufzeitumgebung: Das ganze Programm ist eine einzige kleine `GameSwitcher.exe` (etwa 250 KB) plus Übersetzungen und Symbol in `app\`. Der Hintergrunddienst braucht etwa 35 MB Arbeitsspeicher.
 
-Einstellungen, Spielzeit und Protokolle liegen in `%AppData%\GameSwitcher` (`settings.json`, `playtime.json`, `watcher.log`; `battery.json` mit den letzten Akkuständen, `graphics.json` mit den von GameSwitcher geschriebenen Grafik-Einträgen; `state.json` und `couch.json` nur während eines Spiels bzw. des Couch-Modus).
+Einstellungen, Spielzeit und Protokolle liegen in `%AppData%\GameSwitcher` (`settings.json`, `playtime.json`, `watcher.log`; `battery.json` mit den letzten Akkuständen, `graphics.json` mit den von GameSwitcher geschriebenen Grafik-Einträgen; `state.json` und `couch.json` nur während eines Spiels, Programms oder einer Szene bzw. des Couch-Modus).
 
 | Pfad | Aufgabe |
 |---|---|

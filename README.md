@@ -4,13 +4,13 @@
 
 **English** | [Deutsch](README.de.md)
 
-Automatically switches Windows 11 settings as soon as you start a game – and, if you want, switches everything back when the game exits.
+Automatically switches Windows 11 settings as soon as you start a game or any other program – and, if you want, switches everything back afterwards. With **scenes** you turn the same settings on by hand, e.g. for a movie night.
 
 ![GameSwitcher](assets/screenshot.png)
 
 ## Features
 
-**On game start (each action can be reverted afterwards)**
+**When a game or program starts and when a scene is turned on (each action can be reverted at the end)**
 
 | Display | Audio | System | Mouse & keyboard | Programs |
 |---|---|---|---|---|
@@ -23,19 +23,19 @@ Automatically switches Windows 11 settings as soon as you start a game – and, 
 
 **Graphics per game** (stored by Windows, as in Settings → Display → Graphics): use the high-performance graphics card (for PCs with two graphics chips) and turn Auto HDR on or off for a game.
 
-**Per-game profiles** – one default profile for all games; any game can get its own settings.
+**Profiles per game or program** – one default profile for all games; any game and any program can get its own settings, and every scene has its own.
 
 **Game detection**
 - Installed games from **Steam, Epic, GOG, Ubisoft, Xbox/Game Pass and EA** are found automatically, plus games Windows knows from Game Bar. Custom games or whole game folders can be added.
 - Optionally reacts to every game Windows recognizes, without checking it first.
 - **Start through GameSwitcher:** games started from GameSwitcher's list, from **Recently played** in the tray menu or from a desktop shortcut it creates (right-click a game) get their profile applied *before* they start – important for games that check HDR or the resolution only at startup. The session waits up to two minutes for slow launchers.
 - **Hotkey** (default Ctrl+Alt+G) for a manual game mode, e.g. for emulators or browser games.
-- **Not just for games:** with “Add…” below the list any program gets a profile, e.g. a video player with HDR or Teams with headset and microphone.
-- **Scenes:** profiles without a program, e.g. “Movie night” with HDR and sound through the TV. You create them with “Add… → New scene…” and turn them on and off with *Start* next to the profile or in the tray menu under *Scenes*; a running scene takes precedence over games.
+- **Not just for games:** any program can get a profile, e.g. a video player with HDR or Teams with headset and microphone (see [Programs and scenes](#programs-and-scenes)).
+- **Scenes:** profiles without a program, e.g. “Movie night” with HDR and sound through the TV, turned on and off in the window or the tray menu (see [Programs and scenes](#programs-and-scenes)).
 - Reacts within about a second.
 
 **Everyday use**
-- **Tray icon** with status, pause (1 h, 2 h, until restart), HDR toggle and manual game mode. Optionally the tray icon itself is an HDR switch: a click toggles HDR, and the icon shows the state (colored with a green dot = on, gray = off).
+- **Tray icon** with status, pause (1 h, 2 h, until restart), HDR toggle, manual game mode and scenes. Optionally the tray icon itself is an HDR switch: a click toggles HDR, and the icon shows the state (colored with a green dot = on, gray = off).
 - **Notifications** when settings are applied and restored.
 - **Play time** and last played per game; launch games directly from the list or from **Recently played** in the tray menu. After a game, a notification shows how long you played.
 - **Statistics:** play time per day or month for the last 7 days, 30 days or 12 months, per game.
@@ -62,11 +62,39 @@ Automatically switches Windows 11 settings as soon as you start a game – and, 
 ![Play time statistics](assets/screenshot-stats.png)
 </details>
 
+## Programs and scenes
+
+### Programs
+
+GameSwitcher doesn't only react to games. Click **“Add…”** at the bottom and choose **“From running programs…”** or **“Choose program file…”**. The program appears checked in the list; pick it on the right under **Profile** and check **“Use own settings”**. Examples:
+
+- **Video player** (VLC, mpv): HDR on, prevent display standby.
+- **Teams, Zoom, Discord:** headset as audio output and microphone, volume 60 %.
+- **Photo or video editing:** “High performance” power plan, close distracting programs such as Discord.
+
+As with games, everything is applied as soon as the program runs and reverted about 10 seconds after it exits.
+
+### Scenes
+
+A scene is a profile without a program that you turn on and off by hand.
+
+1. **Create:** click **“Add…” → “New scene…”** at the bottom and enter a name, e.g. “Movie night”. The scene starts as a copy of the default profile and is selected on the right under **Profile** as “Scene: Movie night”.
+2. **Set up:** check on the right what should happen, e.g. turn on HDR, sound through the TV, prevent display standby. The “… at the end” options decide what is reverted when you turn the scene off. Everything is saved right away.
+3. **Turn on and off:** in the window with **“Start”** / **“Stop”** below the profile, or in the tray menu (right-click the icon) under **“Scenes”** – the active scene has a check mark, a second click turns it off. The top of the window then shows “Active: Movie night”.
+
+Good to know:
+- A running scene **takes precedence over games**. When you turn it off, a running game gets its profile back at once.
+- Choosing another scene switches over directly.
+- A scene stays on until you turn it off. During a pause it is reverted and applied again afterwards.
+- **“Rename scene…”** and **“Delete scene”** are next to “Start”. Graphics per program and blocking the Windows key aren't available for scenes, as they need a program.
+
+Ideas: **Movie night** (HDR, sound through the TV, no standby), **Video call** (headset and microphone, volume 60 %), **Focus** (close Discord and Steam, start them again at the end).
+
 ## Installation
 
 1. Download **`GameSwitcher-Setup-<version>.exe`** from [Releases](https://github.com/FluffoX/GameSwitcher/releases/latest) and run it. No administrator rights are needed; GameSwitcher is installed to `%LocalAppData%\Programs\GameSwitcher`.
 2. On the first start GameSwitcher asks whether it should start with Windows – answer **Yes**.
-3. Check your games and choose on the right what should happen when a game starts. Done.
+3. Check your games or programs and choose on the right what should happen when they start. Done.
 
 > Windows may show *"Windows protected your PC"* because the program is not code-signed. Click **More info → Run anyway**.
 
@@ -80,9 +108,9 @@ Every release lists the SHA-256 checksums of its files in `SHA256SUMS.txt`.
 
 ## How it works
 
-The background service (`GameSwitcher.exe --watcher`, started at logon via Task Scheduler) checks every second whether a selected game is running, applies the actions of its profile and reverts them about 10 seconds after the game exits (so launcher restarts don't cause flickering). GameSwitcher is written in C# (WinForms) and targets the .NET Framework 4.8 that ships with Windows 10/11, so it needs no extra runtime: the whole program is a single small `GameSwitcher.exe` (about 250 KB) plus the translations and icon in `app\`. The background service uses about 35 MB of memory.
+The background service (`GameSwitcher.exe --watcher`, started at logon via Task Scheduler) checks every second whether a selected game or program is running or a scene is on, applies the actions of the matching profile and reverts them about 10 seconds after it exits (a scene right when it is turned off) (so launcher restarts don't cause flickering). GameSwitcher is written in C# (WinForms) and targets the .NET Framework 4.8 that ships with Windows 10/11, so it needs no extra runtime: the whole program is a single small `GameSwitcher.exe` (about 250 KB) plus the translations and icon in `app\`. The background service uses about 35 MB of memory.
 
-Settings, play time and logs are stored in `%AppData%\GameSwitcher` (`settings.json`, `playtime.json`, `watcher.log`; `battery.json` with the last battery levels, `graphics.json` with the graphics entries GameSwitcher wrote; `state.json` and `couch.json` only while a game or couch mode is active).
+Settings, play time and logs are stored in `%AppData%\GameSwitcher` (`settings.json`, `playtime.json`, `watcher.log`; `battery.json` with the last battery levels, `graphics.json` with the graphics entries GameSwitcher wrote; `state.json` and `couch.json` only while a game, program or scene or couch mode is active).
 
 | Path | Purpose |
 |---|---|
