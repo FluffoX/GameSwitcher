@@ -14,9 +14,9 @@ using static GameSwitcher.Strings;
 
 namespace GameSwitcher
 {
-    // Background service with a tray icon. Detects running games (the selected ones, optionally every game
-    // Windows knows, or the manual game mode via hotkey), applies the actions of the matching profile,
-    // reverts them when the game exits and records play time.
+    // Background service with a tray icon. Detects running games and programs (the selected ones, optionally
+    // every game Windows knows), the manual game mode (hotkey) and scenes (tray menu), applies the actions of
+    // the matching profile, reverts them when the game exits and records play time.
     static class Watcher
     {
         public static int Run()
@@ -37,7 +37,7 @@ namespace GameSwitcher
 
         readonly NotifyIcon tray = new NotifyIcon();
         readonly ContextMenuStrip menu = new ContextMenuStrip();
-        readonly ToolStripMenuItem miStatus, miOpen, miRecent, miHdr, miManual, miPause, miPause1, miPause2, miPauseReboot, miResume, miExit;
+        readonly ToolStripMenuItem miStatus, miOpen, miRecent, miHdr, miManual, miScenes, miPause, miPause1, miPause2, miPauseReboot, miResume, miExit;
         readonly List<ToolStripItem> batteryItems = new List<ToolStripItem>();
         readonly HotkeyWindow hotkey = new HotkeyWindow();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 1000 };
@@ -49,17 +49,17 @@ namespace GameSwitcher
         Dictionary<string, GameRef> libraryMap = new Dictionary<string, GameRef>();   // same for every game in the GUI's list
         Dictionary<string, GameRef> autoMap = new Dictionary<string, GameRef>();      // games Windows knows (GameConfigStore)
         DateTime autoMapTime = DateTime.MinValue;
-        bool manual;
+        GameRef manual;   // manual game mode or a scene, chosen by hotkey or tray menu (null: none)
         GameRef active;
         int idleSeconds;
         readonly Dictionary<string, (string Name, DateTime Last)> play = new Dictionary<string, (string, DateTime)>();
         DateTime playFlush = DateTime.Now, sessionStart;
 
-        static readonly GameRef ManualGame = new GameRef { Key = "manual" };
+        static readonly GameRef ManualGame = new GameRef { Key = GameRef.ManualKey, Exes = new string[0] };
 
         public WatcherContext()
         {
-            hotkey.Pressed += (s, e) => { manual = !manual; Tick(); };
+            hotkey.Pressed += (s, e) => ToggleManual(ManualGame);
 
             CreateTrayIcons();
             tray.Icon = iconNormal;
@@ -70,7 +70,9 @@ namespace GameSwitcher
             miRecent.DropDownItems.Add(new ToolStripMenuItem("-"));   // filled when the menu opens
             menu.Opening += (s, e) => UpdateMenuExtras();
             miHdr = Add(menu.Items, ToggleHdr);
-            miManual = Add(menu.Items, () => { manual = !manual; Tick(); });
+            miManual = Add(menu.Items, () => ToggleManual(ManualGame));
+            miScenes = Add(menu.Items, null);
+            miScenes.DropDownItems.Add(new ToolStripMenuItem("-"));   // filled when the menu opens
             miPause = Add(menu.Items, null);
             miPause1 = Add(miPause.DropDownItems, () => SetPause(1));
             miPause2 = Add(miPause.DropDownItems, () => SetPause(2));
@@ -113,9 +115,20 @@ namespace GameSwitcher
             string path = Paths.Data("settings.json");
             DateTime? time = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : (DateTime?)null;
             if (configTime.HasValue && time == configTime) return;
+            Config loaded = Config.Load();
+            // a file caught while the window writes it reads as empty: keep the current settings and read it
+            // again next second (otherwise a running scene would look deleted and end)
+            if (time.HasValue && loaded.Raw.Count == 0 && configTime.HasValue) return;
             configTime = time;
-            config = Config.Load();
+            config = loaded;
             Strings.Load(config.Raw);
+
+            // a deleted scene ends; a renamed one keeps running under its new name
+            if (manual != null && GameRef.IsScene(manual.Key))
+            {
+                manual = config.Scenes.FirstOrDefault(sc => sc.Key == manual.Key);
+                if (manual != null && active?.Key == manual.Key) active = manual;   // tray and end notice use the new name
+            }
 
             exeMap = MapByExe(config.Selected);
             libraryMap = MapByExe(config.Library);
@@ -259,21 +272,33 @@ namespace GameSwitcher
             active = game;
             idleSeconds = 0;
             sessionStart = DateTime.Now;
-            string name = game == ManualGame ? T("tray.manual") : game.Name;
-            Log.Write(game == ManualGame ? T("log.manualStart") : T("log.gameStarted", name));
-            if (game != ManualGame) RecordGraphicsPrograms(game);
+            string name = DisplayName(game);
+            Log.Write(game == ManualGame ? T("log.manualStart") : game.Manual ? T("log.sceneStart", name) : T("log.gameStarted", name));
+            if (!game.Manual) RecordGraphicsPrograms(game);
             GameActions.Start(config, game.Key, name, couch: couch != null && config.Couch.SkipProfile);
             Notify(config.Notifications ? T("notify.start", name) : null, config.BatteryGameStart ? LowBatteryText("notify.batteryGameStart") : null);
         }
 
-        void StopSession()
+        // takenOver: a scene replaces a game that keeps running, so no summary of a session that goes on
+        void StopSession(bool takenOver = false)
         {
-            bool game = active.Key != "manual";
-            Log.Write(game ? T("log.noGame") : T("log.manualStop"));
+            bool game = !active.Manual, scene = GameRef.IsScene(active.Key);
+            Log.Write(game ? T("log.noGame") : scene ? T("log.sceneStop", active.Name) : T("log.manualStop"));
             GameActions.End(config);
-            string summary = game && config.SessionSummary ? T("notify.session", active.Name, FormatDuration(DateTime.Now - sessionStart)) : null;
+            string summary = game && !takenOver && config.SessionSummary ? T("notify.session", active.Name, FormatDuration(DateTime.Now - sessionStart)) : null;
+            string end = !config.Notifications ? null : scene ? T("notify.sceneEnd", active.Name) : T("notify.end");
             active = null;
-            Notify(summary, config.Notifications ? T("notify.end") : null);
+            Notify(summary, end);
+        }
+
+        static string DisplayName(GameRef g) => g.Key == GameRef.ManualKey ? T("tray.manual") : g.Name;
+
+        // Manual game mode and scenes: choosing the active one turns it off, choosing another switches over
+        void ToggleManual(GameRef wanted)
+        {
+            manual = manual?.Key == wanted.Key ? null : wanted;
+            Tick();
+            if (active == null && manual != null) Tick();   // a switch ended the previous session: start the new one now
         }
 
         // Per-program graphics settings (GPU, Auto HDR) need the program paths; Windows applies them from the next start
@@ -304,9 +329,12 @@ namespace GameSwitcher
                 UpdateAutoMap();
                 List<GameRef> running = GetRunningGames();
                 UpdatePlaytime(running);
-                if (manual) running.Insert(0, ManualGame);
+                if (manual != null) running.Insert(0, manual);
                 var paused = Pause.Get();
                 if (paused != null) running.Clear();
+                // a chosen scene or the manual game mode takes over from a running game; the game gets its
+                // session (and profile) back when the scene ends
+                if (manual != null && paused == null && active != null && active.Key != manual.Key) StopSession(takenOver: true);
 
                 // a game started through GameSwitcher keeps its session while it is still loading;
                 // once it runs, its program paths are recorded (they were not known at session start)
@@ -314,7 +342,7 @@ namespace GameSwitcher
                 if (activeRunning && launchWait != DateTime.MinValue)
                 {
                     launchWait = DateTime.MinValue;
-                    if (active != ManualGame) RecordGraphicsPrograms(active);
+                    if (!active.Manual) RecordGraphicsPrograms(active);
                 }
                 bool waitingForLaunch = active != null && paused == null && DateTime.Now < launchWait;
 
@@ -322,11 +350,11 @@ namespace GameSwitcher
                 else if (activeRunning || waitingForLaunch) idleSeconds = 0;
                 else
                 {
-                    // the session's game (or manual mode) is gone, even if another game runs: that one
+                    // the session's game (or manual mode, scene) is gone, even if another game runs: that one
                     // gets its own session with its own profile afterwards
                     idleSeconds++;
-                    // manual mode and pause end at once; a game gets a grace period for launcher restarts
-                    if (active.Key == "manual" || paused != null || idleSeconds >= IdleSecondsBeforeRevert) StopSession();
+                    // manual mode, scenes and pause end at once; a game gets a grace period for launcher restarts
+                    if (active.Manual || paused != null || idleSeconds >= IdleSecondsBeforeRevert) StopSession();
                 }
                 UpdateCouch(paused != null);
                 UpdateWinKey();
@@ -367,10 +395,10 @@ namespace GameSwitcher
         WinKeyBlocker winKey;
         HashSet<int> gamePids = new HashSet<int>();
 
-        // Blocks the Windows key while the active game (not the manual game mode) is in the foreground
+        // Blocks the Windows key while the active game (not the manual game mode or a scene) is in the foreground
         void UpdateWinKey()
         {
-            bool wanted = active != null && active != ManualGame && config.ActionsFor(active.Key).On("WinKey");
+            bool wanted = active != null && !active.Manual && config.ActionsFor(active.Key).On("WinKey");
             if (wanted)
             {
                 var names = new HashSet<string>(active.Exes.Select(e => Path.GetFileNameWithoutExtension(e).ToLowerInvariant()));
@@ -517,7 +545,7 @@ namespace GameSwitcher
             couchWanted = wanted;
         }
 
-        // Battery levels and recently played games in the tray menu, rebuilt each time it opens
+        // Battery levels, scenes and recently played games in the tray menu, rebuilt each time it opens
         void UpdateMenuExtras()
         {
             foreach (var item in batteryItems) { menu.Items.Remove(item); item.Dispose(); }
@@ -533,6 +561,19 @@ namespace GameSwitcher
                 }
             }
 
+            // scenes: only shown once there is one, so the menu stays as it was for those who only play
+            miScenes.Text = T("tray.scenes");
+            miScenes.Visible = config.Scenes.Count > 0;
+            foreach (ToolStripItem old in miScenes.DropDownItems.Cast<ToolStripItem>().ToList()) old.Dispose();
+            miScenes.DropDownItems.Clear();
+            foreach (GameRef scene in config.Scenes.OrderBy(sc => sc.Name, StringComparer.CurrentCultureIgnoreCase))
+            {
+                GameRef target = scene;
+                var item = new ToolStripMenuItem(scene.Name) { Checked = manual?.Key == scene.Key };
+                item.Click += (s, e) => ToggleManual(target);
+                miScenes.DropDownItems.Add(item);
+            }
+
             miRecent.Text = T("tray.recent");
             miRecent.Visible = config.RecentInTray;
             if (!config.RecentInTray) return;
@@ -542,7 +583,7 @@ namespace GameSwitcher
             var recent = playtime.Where(kv => kv.Value is Dictionary<string, object>)
                 .Select(kv => (Key: kv.Key, Data: (Dictionary<string, object>)kv.Value))
                 .Select(g => (g.Key, Name: g.Data.Str("Name"), Last: DateTime.TryParse(g.Data.Str("LastPlayed"), null, DateTimeStyles.RoundtripKind, out DateTime d) ? d : DateTime.MinValue))
-                .Where(g => g.Key != "manual" && g.Name.Length > 0)
+                .Where(g => g.Key != GameRef.ManualKey && !GameRef.IsScene(g.Key) && g.Name.Length > 0)
                 .OrderByDescending(g => g.Last).Take(5).ToList();
             foreach (var g in recent)
             {
@@ -561,6 +602,14 @@ namespace GameSwitcher
 
         void LaunchWithProfile(string key)
         {
+            // the window's start/stop button of a scene
+            if (GameRef.IsScene(key))
+            {
+                UpdateConfig();   // a scene created a moment ago
+                GameRef scene = config.Scenes.FirstOrDefault(sc => sc.Key == key);
+                if (scene != null) ToggleManual(scene);
+                return;
+            }
             string target = Launcher.TargetFor(config, key);
             if (target == null) return;
             GameRef game = config.Selected.FirstOrDefault(g => g.Key == key)
@@ -587,7 +636,7 @@ namespace GameSwitcher
         {
             miOpen.Text = T("tray.open");
             miHdr.Text = T("btn.hdrToggle");
-            miManual.Text = (manual ? T("tray.manualStop") : T("tray.manualStart")) + (hotkeyText?.Length > 0 ? $"   ({hotkeyText})" : "");
+            miManual.Text = (manual == ManualGame ? T("tray.manualStop") : T("tray.manualStart")) + (hotkeyText?.Length > 0 ? $"   ({hotkeyText})" : "");
             miPause.Text = T("btn.pause");
             miPause1.Text = T("pause.1h");
             miPause2.Text = T("pause.2h");
@@ -599,7 +648,7 @@ namespace GameSwitcher
             if (paused != null)
                 miStatus.Text = Pause.Describe(paused);
             else if (active != null)
-                miStatus.Text = T("tray.active", active == ManualGame ? T("tray.manual") : active.Name);
+                miStatus.Text = T("tray.active", DisplayName(active));
             else
                 miStatus.Text = T("tray.idle");
 

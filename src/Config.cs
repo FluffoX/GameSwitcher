@@ -8,6 +8,14 @@ namespace GameSwitcher
     {
         public string Key, Name, Launch;   // Launch: store URI or program (library entries only)
         public string[] Exes;
+
+        public const string ManualKey = "manual", ScenePrefix = "scene:";
+
+        // Scenes: named profiles without a program, switched on and off in the tray menu
+        public static bool IsScene(string key) => key != null && key.StartsWith(ScenePrefix, StringComparison.Ordinal);
+
+        // Started by hand (manual game mode or a scene) rather than by a running program
+        public bool Manual => Key == ManualKey || IsScene(Key);
     }
 
     // Couch mode: switches display and audio while a controller is connected
@@ -23,6 +31,7 @@ namespace GameSwitcher
         public Dictionary<string, object> Raw = new Dictionary<string, object>();
         public List<GameRef> Selected = new List<GameRef>();
         public List<GameRef> Library = new List<GameRef>();
+        public List<GameRef> Scenes = new List<GameRef>();
         public bool AutoDetect, Notifications = true, TrayHdrToggle;
         public string Hotkey = "";
         // Optional extras: display-only ones default to on, everything that changes the system to off
@@ -38,6 +47,7 @@ namespace GameSwitcher
             c.Raw = raw;
             c.Selected = Games(raw.List("Selected"));
             c.Library = Games(raw.List("Library"));
+            c.Scenes = Games(raw.List("Scenes")).Where(s => GameRef.IsScene(s.Key)).ToList();
             c.AutoDetect = raw.Bool("AutoDetect");
             c.Notifications = raw.Bool("Notifications", true);
             c.TrayHdrToggle = raw.Bool("TrayHdrToggle");

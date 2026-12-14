@@ -9,7 +9,8 @@ namespace GameSwitcher
 {
     // Starting a game through GameSwitcher: the service applies the game's profile first and then starts
     // the game, so games that check HDR or the resolution at startup already see the right settings.
-    // Used by the window, the tray menu and desktop shortcuts (GameSwitcher.exe --launch "<game key>").
+    // Used by the window, the tray menu and desktop shortcuts (GameSwitcher.exe --launch "<game key>");
+    // the window also switches scenes this way (a scene key turns that scene on or off).
     static class Launcher
     {
         public const string RequestEvent = @"Local\GameSwitcherLaunch";

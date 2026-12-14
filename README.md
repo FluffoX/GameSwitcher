@@ -30,6 +30,8 @@ Automatically switches Windows 11 settings as soon as you start a game – and, 
 - Optionally reacts to every game Windows recognizes, without checking it first.
 - **Start through GameSwitcher:** games started from GameSwitcher's list, from **Recently played** in the tray menu or from a desktop shortcut it creates (right-click a game) get their profile applied *before* they start – important for games that check HDR or the resolution only at startup. The session waits up to two minutes for slow launchers.
 - **Hotkey** (default Ctrl+Alt+G) for a manual game mode, e.g. for emulators or browser games.
+- **Not just for games:** with “Add…” below the list any program gets a profile, e.g. a video player with HDR or Teams with headset and microphone.
+- **Scenes:** profiles without a program, e.g. “Movie night” with HDR and sound through the TV. You create them with “Add… → New scene…” and turn them on and off with *Start* next to the profile or in the tray menu under *Scenes*; a running scene takes precedence over games.
 - Reacts within about a second.
 
 **Everyday use**

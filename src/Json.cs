@@ -30,8 +30,32 @@ namespace GameSwitcher
             catch { return null; }
         }
 
-        public static void WriteFile(string path, object value) =>
-            File.WriteAllText(path, NewSerializer().Serialize(value), new UTF8Encoding(false));
+        // Writes a temporary file and swaps it in, so that the other process (window or service) never reads
+        // a half-written file and a crash or power cut never leaves a damaged one. The swap is retried for a
+        // moment while the other process happens to be reading the file.
+        public static void WriteFile(string path, object value)
+        {
+            string tmp = $"{path}.{System.Diagnostics.Process.GetCurrentProcess().Id}.tmp";
+            File.WriteAllText(tmp, NewSerializer().Serialize(value), new UTF8Encoding(false));
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    if (File.Exists(path)) File.Replace(tmp, path, null, ignoreMetadataErrors: true);
+                    else File.Move(tmp, path);
+                    return;
+                }
+                catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < 20)
+                {
+                    System.Threading.Thread.Sleep(25);
+                }
+                catch
+                {
+                    try { File.Delete(tmp); } catch { }
+                    throw;
+                }
+            }
+        }
 
         public static Dictionary<string, object> Parse(string json) =>
             NewSerializer().DeserializeObject(json) as Dictionary<string, object>;

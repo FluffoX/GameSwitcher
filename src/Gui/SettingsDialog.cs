@@ -22,7 +22,7 @@ namespace GameSwitcher.Gui
         readonly Label secBattery = NewSection(new Padding(3, 16, 3, 2)), secCouch = NewSection(new Padding(3, 16, 3, 2));
         readonly CheckBox chkAutostart = NewCheck(new Padding(3, 6, 3, 3));
         readonly Label lblService = NewLabel(new Padding(23, 8, 8, 3));
-        readonly Button btnService;
+        readonly Button btnService, btnLog;
         readonly Label lblLanguage = NewLabel(new Padding(3, 14, 8, 3)), lblTheme = NewLabel(new Padding(3, 8, 8, 3));
         readonly ComboBox cmbLanguage, cmbTheme;
         readonly CheckBox chkNotify = NewCheck(new Padding(3, 14, 3, 3)), chkAutoDetect = NewCheck(new Padding(3, 6, 3, 3));
@@ -97,6 +97,7 @@ namespace GameSwitcher.Gui
             column = LogicalToDeviceUnits(440);
 
             btnService = NewButton(new Padding(3));
+            btnLog = NewButton(new Padding(3));   // the service log, kept next to the service it belongs to
             btnCheck = NewButton(new Padding(12, 12, 3, 3));
             btnClose = NewButton(new Padding(3, 16, 3, 3)); btnClose.DialogResult = DialogResult.OK;
             AcceptButton = CancelButton = btnClose;
@@ -113,7 +114,7 @@ namespace GameSwitcher.Gui
             chkBatteryWarn.Tag = indented - LogicalToDeviceUnits(80);
             chkHints.Tag = wide;
 
-            var left = Column(secGeneral, chkAutostart, Hint("hint.autostart", chkAutostart), Row(lblService, btnService),
+            var left = Column(secGeneral, chkAutostart, Hint("hint.autostart", chkAutostart), Row(lblService, btnService, btnLog),
                 Row(lblLanguage, cmbLanguage), Row(lblTheme, cmbTheme), chkHints,
                 chkNotify, Hint("hint.notifications", chkNotify), chkTrayHdr, chkAutoDetect, Hint("hint.autoDetect", chkAutoDetect),
                 Row(chkHotkey, txtHotkey), Hint("hotkey.hint", chkHotkey, lblHotkeyHint),
@@ -197,6 +198,7 @@ namespace GameSwitcher.Gui
             chkAutostart.Text = T("opt.autostart");
             lblService.Text = T("settings.service") + " " + (main.ServiceIsRunning ? T("service.running") : T("service.stopped"));
             btnService.Text = main.ServiceIsRunning ? T("btn.serviceStop") : T("btn.serviceStart");
+            btnLog.Text = T("btn.log");
             lblLanguage.Text = T("language.label");
             lblTheme.Text = T("opt.theme");
             chkNotify.Text = T("opt.notifications");
@@ -286,6 +288,12 @@ namespace GameSwitcher.Gui
                     else Autostart.Disable();
                 }
                 catch (Exception ex) { MessageBox.Show(this, T("dlg.autostartError", ex.Message), T("opt.autostart")); }
+            };
+            btnLog.Click += (s, e) =>
+            {
+                string log = Paths.Data("watcher.log");
+                if (System.IO.File.Exists(log)) Process.Start("notepad.exe", $"\"{log}\"");
+                else MessageBox.Show(this, T("dlg.noLog"), T("btn.log"));
             };
             btnService.Click += (s, e) =>
             {

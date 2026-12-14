@@ -47,6 +47,7 @@ namespace GameSwitcher.Gui
         readonly int innerWidth;
         bool loading, serviceRunning, nightLightSupported, brightnessSupported, scanned;
         string editKey = "";
+        string activeKey;   // the session the service runs now (from state.json), null when none
         int tick;
         ListBox addTarget;
         List<HdrDisplay> hdrDisplays = new List<HdrDisplay>();
@@ -59,7 +60,7 @@ namespace GameSwitcher.Gui
         readonly ListViewSorter sorter = new ListViewSorter();
         readonly Label lblHdr, lblRunning, lblAudio, lblBattery, lblPause, lblSearch, lblActions, lblProfile, lblScriptStart, lblScriptEnd;
         readonly Label secDisplay, secAudio, secSystem, secInput, secPrograms, secGraphics, lblAutoHdr, lblGraphicsHint, lblHdrDisplay;
-        readonly Button btnToggleHdr, btnPause, btnRescan, btnAddExe, btnAddFolder, btnRemove, btnLog, btnStats, btnSettings;
+        readonly Button btnToggleHdr, btnPause, btnRescan, btnAdd, btnRemove, btnStats, btnSettings, btnSceneToggle, btnSceneRename, btnSceneDelete;
         readonly Button btnCloseAdd, btnCloseRemove, btnStartAdd, btnStartRemove, btnScriptStart, btnScriptEnd;
         readonly LinkLabel lnkUpdate = new LinkLabel();
         readonly TextBox txtSearch = new TextBox(), txtScriptStart = new TextBox(), txtScriptEnd = new TextBox();
@@ -74,11 +75,11 @@ namespace GameSwitcher.Gui
         // Collapsible sections of the actions panel: header, ID (saved), text key, controls, actions counted as "active"
         readonly List<(Label Header, string Id, string TextKey, Control[] Members, string[] Actions)> sections;
         readonly ListBox lstClose, lstStart;
-        readonly FlowLayoutPanel statusPanel, searchPanel, bottom, actionsPanel;
+        readonly FlowLayoutPanel statusPanel, searchPanel, bottom, actionsPanel, sceneRow;
         readonly StatusStrip statusBar = new StatusStrip();
         readonly ToolStripStatusLabel status = new ToolStripStatusLabel();
         readonly ContextMenuStrip menu = new ContextMenuStrip(), addMenu = new ContextMenuStrip(), pauseMenu = new ContextMenuStrip();
-        readonly ToolStripMenuItem miLaunch, miProfile, miShortcut, miOpen, miRemove, miAddRunning, miAddFile, miPause1, miPause2, miPauseReboot;
+        readonly ToolStripMenuItem miLaunch, miProfile, miShortcut, miOpen, miRemove, miAddRunning, miAddFile, miPause1, miPause2, miPauseReboot, miAddFolder, miAddScene;
         readonly Timer timer = new Timer { Interval = 2000 };
         readonly ToolTip tips = new ToolTip { AutoPopDelay = 30000, InitialDelay = 500 };
         readonly List<(Label Label, string Key, Control Owner)> hints = new List<(Label, string, Control)>();
@@ -132,12 +133,11 @@ namespace GameSwitcher.Gui
 
             // Bottom buttons
             bottom = NewFlow(DockStyle.Bottom, new Padding(6, 4, 6, 6));
-            btnAddExe = NewButton(); btnAddFolder = NewButton();
+            btnAdd = NewButton();   // one menu: running program, program file, games folder, new scene
             btnRemove = NewButton(); btnRemove.Enabled = false;
-            btnLog = NewButton(); btnLog.Margin = new Padding(24, 3, 3, 3);
-            btnStats = NewButton();
+            btnStats = NewButton(); btnStats.Margin = new Padding(24, 3, 3, 3);
             btnSettings = NewButton();
-            bottom.Controls.AddRange(new Control[] { btnAddExe, btnAddFolder, btnRemove, btnLog, btnStats, btnSettings });
+            bottom.Controls.AddRange(new Control[] { btnAdd, btnRemove, btnStats, btnSettings });
 
             statusBar.Items.Add(status);
 
@@ -153,6 +153,10 @@ namespace GameSwitcher.Gui
             cmbProfile = NewCombo(innerWidth - Px(80));
             profileRow.Controls.AddRange(new Control[] { lblProfile, cmbProfile });
             chkOwnProfile = NewCheck(0, 4);
+            // scenes only, in place of "own profile" (a scene always has its own): start or stop, rename, delete
+            sceneRow = NewFlow(); sceneRow.Margin = new Padding(0, 2, 0, 0); sceneRow.Visible = false;
+            btnSceneToggle = NewButton(); btnSceneRename = NewButton(); btnSceneDelete = NewButton();
+            sceneRow.Controls.AddRange(new Control[] { btnSceneToggle, btnSceneRename, btnSceneDelete });
 
             secDisplay = NewSection();
             chkHdr = NewCheck(0, 2);
@@ -235,7 +239,7 @@ namespace GameSwitcher.Gui
                                     chkScript, Hint("hint.script", chkScript), lblScriptStart, scriptStartRow, lblScriptEnd, scriptEndRow },
                     new[] { "CloseApps", "StartApps", "Script" }),
             };
-            actionsPanel.Controls.AddRange(new Control[] { lblActions, profileRow, hintProfile, chkOwnProfile });
+            actionsPanel.Controls.AddRange(new Control[] { lblActions, profileRow, hintProfile, chkOwnProfile, sceneRow });
             foreach (var s in sections)
             {
                 s.Header.Cursor = Cursors.Hand;
@@ -294,6 +298,12 @@ namespace GameSwitcher.Gui
                 using (var dlg = new OpenFileDialog { Title = T("dlg.chooseProgram"), Filter = T("dlg.exeFilter") })
                     if (dlg.ShowDialog(this) == DialogResult.OK) AddAppToList(addTarget, dlg.FileName);
             });
+            // only for the button below the game list (addTarget null), not for the program lists of a profile
+            var addSeparator = new ToolStripSeparator();
+            addMenu.Items.Add(addSeparator);
+            miAddFolder = AddMenuItem(addMenu, AddGamesFolder);
+            miAddScene = AddMenuItem(addMenu, NewScene);
+            addMenu.Opening += (s, e) => addSeparator.Visible = miAddFolder.Visible = miAddScene.Visible = addTarget == null;
             miPause1 = AddMenuItem(pauseMenu, () => SetPause(1));
             miPause2 = AddMenuItem(pauseMenu, () => SetPause(2));
             miPauseReboot = AddMenuItem(pauseMenu, () => SetPause(0, true));
@@ -402,10 +412,12 @@ namespace GameSwitcher.Gui
             lblSearch.Text = T("search.label");
             chkOnlySelected.Text = T("search.onlySelected");
             btnRescan.Text = T("btn.rescan");
-            btnAddExe.Text = T("btn.addExe");
-            btnAddFolder.Text = T("btn.addFolder");
+            btnAdd.Text = T("btn.add");
+            tips.SetToolTip(btnAdd, T("btn.addTip"));
+            miAddFolder.Text = T("btn.addFolder"); miAddScene.Text = T("btn.addScene");
+            btnSceneRename.Text = T("scene.rename"); btnSceneDelete.Text = T("scene.delete");
+            tips.SetToolTip(btnSceneToggle, T("scene.toggleTip"));
             btnRemove.Text = T("btn.remove");
-            btnLog.Text = T("btn.log");
             btnStats.Text = T("btn.stats");
             btnSettings.Text = T("btn.settings");
             lblActions.Text = T("actions.title");
@@ -549,8 +561,14 @@ namespace GameSwitcher.Gui
             btnToggleHdr.Text = on > 0 ? T("btn.hdrOff") : T("btn.hdrOn");
         }
 
+        // What the service applies right now (game, scene or manual game mode; it keeps that in state.json),
+        // otherwise which selected games run (e.g. while paused)
         void UpdateRunning()
         {
+            ChangeState session = demo || !serviceRunning ? null : GameActions.LoadPending();
+            activeKey = session?.GameKey;
+            if (sceneRow.Visible) UpdateSceneButton();
+            if (session != null) { lblRunning.Text = T("tray.active", session.GameName); return; }
             var map = new Dictionary<string, string>();
             foreach (var s in settings.Selected.Values)
                 foreach (string x in s.Exes) map[Path.GetFileNameWithoutExtension(x).ToLowerInvariant()] = s.Name;
@@ -805,6 +823,36 @@ namespace GameSwitcher.Gui
             if (!settings.Profiles.ContainsKey(game.Key)) chkOwnProfile.Checked = true;
         }
 
+        // Any program can get a profile, not only games: it is added to the list and checked
+        void AddCustomProgram(string path)
+        {
+            if (!settings.CustomExes.Contains(path, StringComparer.OrdinalIgnoreCase)) settings.CustomExes.Add(path);
+            Game game = GameLibrary.FromExe(path);
+            settings.Selected[game.Key] = new GameRef { Key = game.Key, Name = game.Name, Exes = game.Exes };
+            AddGame(game);
+            Save();
+            UpdateSourceFilter();
+            UpdateProfileList();
+            ShowGames();
+        }
+
+        // A folder with one game per subfolder (games outside of any store)
+        void AddGamesFolder()
+        {
+            using (var dlg = new FolderBrowserDialog { Description = T("dlg.folderDescription") })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                var found = GameLibrary.FromGamesFolder(dlg.SelectedPath, "Folder");
+                if (found.Count == 0) { MessageBox.Show(this, T("dlg.noGamesInFolder"), T("btn.addFolder")); return; }
+                if (!settings.CustomFolders.Contains(dlg.SelectedPath, StringComparer.OrdinalIgnoreCase)) settings.CustomFolders.Add(dlg.SelectedPath);
+                foreach (Game g in found) AddGame(g);
+                Save();
+                UpdateSourceFilter();
+                ShowGames();
+                MessageBox.Show(this, T("dlg.gamesFound", found.Count), T("btn.addFolder"));
+            }
+        }
+
         void AddGame(Game game)
         {
             games.RemoveAll(g => g.Key == game.Key);
@@ -828,6 +876,12 @@ namespace GameSwitcher.Gui
             cmbProfile.Items.Clear();
             var current = new Item { Code = "", Name = T("profile.default") };
             cmbProfile.Items.Add(current);
+            foreach (var sc in settings.Scenes.OrderBy(sc => sc.Name, StringComparer.CurrentCultureIgnoreCase))
+            {
+                var i = new Item { Code = sc.Key, Name = T("profile.scene", sc.Name) };
+                cmbProfile.Items.Add(i);
+                if (sc.Key == editKey) current = i;
+            }
             foreach (var s in settings.Selected.Values.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase))
             {
                 var i = new Item { Code = s.Key, Name = s.Name };
@@ -839,6 +893,68 @@ namespace GameSwitcher.Gui
             loading = false;
             ShowActions();
         }
+
+        bool EditingScene => GameRef.IsScene(editKey);
+
+        #region Scenes
+
+        // A scene: a named profile without a program, switched on and off in the tray menu
+        void NewScene()
+        {
+            string name = InputDialog.Ask(this, T("btn.addScene").TrimEnd('…', '.'), T("scene.name"), T("scene.defaultName"));
+            if (name == null) return;
+            string key = GameRef.ScenePrefix + Guid.NewGuid().ToString("N").Substring(0, 12);
+            settings.Scenes.Add(new GameRef { Key = key, Name = name, Exes = new string[0] });
+            settings.Profiles[key] = settings.Actions.Clone();   // starts as a copy of the default profile
+            editKey = key;
+            Save();
+            UpdateProfileList();
+        }
+
+        void RenameScene()
+        {
+            GameRef scene = settings.Scenes.FirstOrDefault(sc => sc.Key == editKey);
+            if (scene == null) return;
+            string name = InputDialog.Ask(this, T("scene.rename").TrimEnd('…', '.'), T("scene.name"), scene.Name);
+            if (name == null) return;
+            scene.Name = name;
+            Save();
+            UpdateProfileList();
+        }
+
+        void DeleteScene()
+        {
+            GameRef scene = settings.Scenes.FirstOrDefault(sc => sc.Key == editKey);
+            if (scene == null) return;
+            if (MessageBox.Show(this, T("scene.deleteConfirm", scene.Name), T("scene.delete"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            settings.Scenes.Remove(scene);
+            settings.Profiles.Remove(scene.Key);
+            editKey = "";
+            Save();
+            UpdateProfileList();
+        }
+
+        // Turns the scene on or off through the service, like its entry in the tray menu
+        void ToggleScene()
+        {
+            if (demo || !EditingScene) return;
+            Cursor = Cursors.WaitCursor;
+            try { Launcher.Request(editKey, null); }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "GameSwitcher"); }
+            finally { Cursor = Cursors.Default; }
+            // the service switches within a moment: show the new state without waiting for the next refresh
+            var once = new Timer { Interval = 800 };
+            once.Tick += (s, e) => { once.Dispose(); UpdateRunning(); };
+            once.Start();
+        }
+
+        void UpdateSceneButton()
+        {
+            btnSceneToggle.Text = T(activeKey != null && activeKey == editKey ? "scene.stop" : "scene.start");
+            btnSceneToggle.Enabled = !demo;
+        }
+
+        #endregion
 
         void SelectProfile(string key)
         {
@@ -939,12 +1055,18 @@ namespace GameSwitcher.Gui
             foreach (var s in sections)
             {
                 bool collapsed = settings.Collapsed.Contains(s.Id);
+                // per-program options (graphics settings, Windows key in the game window) mean nothing for a scene
+                bool hidden = EditingScene && s.Id == "graphics";
+                s.Header.Visible = !hidden;
                 int on = s.Actions.Count(x => x == "AutoHdr" ? a["AutoHdr"].Str("Mode") is string m && m != "default" && m.Length > 0 : a.On(x));
                 s.Header.Text = (collapsed ? "▸ " : "▾ ") + T(s.TextKey) + (collapsed && on > 0 ? "   ·   " + T("sec.active", on) : "");
-                foreach (Control c in s.Members) c.Visible = !collapsed && (c != hdrDisplayRow || showHdrDisplay) && (settings.ShowHints || !IsHint(c));
+                foreach (Control c in s.Members)
+                    c.Visible = !hidden && !collapsed && (c != hdrDisplayRow || showHdrDisplay) && (settings.ShowHints || !IsHint(c)) && !(EditingScene && IsWinKeyControl(c));
             }
             actionsPanel.ResumeLayout();
         }
+
+        bool IsWinKeyControl(Control c) => c == chkWinKey || hints.Any(h => h.Label == c && h.Owner == chkWinKey);
 
         void ToggleSection(string id)
         {
@@ -966,7 +1088,13 @@ namespace GameSwitcher.Gui
         void UpdateActionControls()
         {
             bool editable = EditActions.Editable;
-            chkOwnProfile.Visible = editKey.Length > 0;
+            chkOwnProfile.Visible = editKey.Length > 0 && !EditingScene;
+            sceneRow.Visible = EditingScene;
+            UpdateSceneButton();
+            lblActions.Text = EditingScene ? T("actions.titleScene") : T("actions.title");
+            string profileHint = T(EditingScene ? "hint.scene" : "hint.profile");
+            hintProfile.Text = profileHint;
+            tips.SetToolTip(cmbProfile, profileHint);
             // text fields become read-only instead of disabled: disabled ones are hard to read in the dark design
             foreach (var b in bindings)
             {
@@ -1038,9 +1166,11 @@ namespace GameSwitcher.Gui
             Save();
         }
 
+        // target null: add the program to the list of games and programs (button below the list)
         void AddAppToList(ListBox target, string path)
         {
-            if (target == null || string.IsNullOrEmpty(path)) return;
+            if (string.IsNullOrEmpty(path)) return;
+            if (target == null) { AddCustomProgram(path); return; }
             if (target.Items.Cast<Item>().Any(i => string.Equals(i.Code, path, StringComparison.OrdinalIgnoreCase))) return;
             target.Items.Add(AppEntry(path));
             SaveActions();
@@ -1061,6 +1191,7 @@ namespace GameSwitcher.Gui
                 e.Item.SubItems[2].Text = ProfileText(game);
                 Save();
                 UpdateProfileList();
+                if (e.Item.Checked && e.Item.Selected) SelectProfile(game.Key);   // just checked: show what applies to it
                 UpdateStatus();
                 UpdateRunning();
             };
@@ -1068,7 +1199,9 @@ namespace GameSwitcher.Gui
             {
                 UpdateRemoveButton();
                 Game game = SelectedGame;
-                if (game != null) SelectProfile(settings.Selected.ContainsKey(game.Key) ? game.Key : "");
+                // a checked game shows its profile; an unchecked one has none (GameSwitcher ignores it), so the
+                // panel stays as it is instead of showing the default profile as if it applied to that game
+                if (game != null && settings.Selected.ContainsKey(game.Key)) SelectProfile(game.Key);
             };
             list.ColumnClick += (s, e) =>
             {
@@ -1094,12 +1227,6 @@ namespace GameSwitcher.Gui
             btnRemove.Click += (s, e) => RemoveSelectedGame();
             btnSettings.Click += (s, e) => { using (var dlg = new SettingsDialog(this, settings)) dlg.ShowDialog(this); };
             btnStats.Click += (s, e) => { using (var dlg = new StatsDialog(this, ReadPlaytime(), Theme.IsDark(settings.Theme))) dlg.ShowDialog(this); };
-            btnLog.Click += (s, e) =>
-            {
-                string log = Paths.Data("watcher.log");
-                if (File.Exists(log)) Process.Start("notepad.exe", $"\"{log}\"");
-                else MessageBox.Show(this, T("dlg.noLog"), T("btn.log"));
-            };
             lnkUpdate.LinkClicked += (s, e) => Process.Start($"https://github.com/{AppInfo.Repo}/releases/latest");
 
             btnToggleHdr.Click += (s, e) =>
@@ -1156,36 +1283,10 @@ namespace GameSwitcher.Gui
                         if (dlg.ShowDialog(this) == DialogResult.OK) { text.Text = $"\"{dlg.FileName}\""; SaveActions(); }
                 };
 
-            btnAddExe.Click += (s, e) =>
-            {
-                using (var dlg = new OpenFileDialog { Title = T("dlg.chooseGame"), Filter = T("dlg.exeFilter") })
-                {
-                    if (dlg.ShowDialog(this) != DialogResult.OK) return;
-                    if (!settings.CustomExes.Contains(dlg.FileName, StringComparer.OrdinalIgnoreCase)) settings.CustomExes.Add(dlg.FileName);
-                    Game game = GameLibrary.FromExe(dlg.FileName);
-                    settings.Selected[game.Key] = new GameRef { Key = game.Key, Name = game.Name, Exes = game.Exes };
-                    AddGame(game);
-                    Save();
-                    UpdateSourceFilter();
-                    UpdateProfileList();
-                    ShowGames();
-                }
-            };
-            btnAddFolder.Click += (s, e) =>
-            {
-                using (var dlg = new FolderBrowserDialog { Description = T("dlg.folderDescription") })
-                {
-                    if (dlg.ShowDialog(this) != DialogResult.OK) return;
-                    var found = GameLibrary.FromGamesFolder(dlg.SelectedPath, "Folder");
-                    if (found.Count == 0) { MessageBox.Show(this, T("dlg.noGamesInFolder"), T("btn.addFolder")); return; }
-                    if (!settings.CustomFolders.Contains(dlg.SelectedPath, StringComparer.OrdinalIgnoreCase)) settings.CustomFolders.Add(dlg.SelectedPath);
-                    foreach (Game g in found) AddGame(g);
-                    Save();
-                    UpdateSourceFilter();
-                    ShowGames();
-                    MessageBox.Show(this, T("dlg.gamesFound", found.Count), T("btn.addFolder"));
-                }
-            };
+            btnAdd.Click += (s, e) => { addTarget = null; addMenu.Show(btnAdd, 0, btnAdd.Height); };
+            btnSceneToggle.Click += (s, e) => ToggleScene();
+            btnSceneRename.Click += (s, e) => RenameScene();
+            btnSceneDelete.Click += (s, e) => DeleteScene();
 
             // Refresh the display every 2 s, the service state and play time every 10 s
             timer.Tick += (s, e) =>
@@ -1268,6 +1369,8 @@ namespace GameSwitcher.Gui
             foreach (string n in new[] { "Arcfall Legends", "Deep Horizon", "Mythwood Chronicles", "Neon Drift", "Velocity Rush" })
                 s.Selected["demo:" + n] = new GameRef { Key = "demo:" + n, Name = n, Exes = new string[0] };
             s.Profiles["demo:Neon Drift"] = new ActionSet(null);
+            s.Scenes.Add(new GameRef { Key = GameRef.ScenePrefix + "demo", Name = "Movie night", Exes = new string[0] });
+            s.Profiles[GameRef.ScenePrefix + "demo"] = new ActionSet(null);
             s.Actions["Audio"]["Enabled"] = true; s.Actions["Audio"]["DeviceId"] = "demo-headset"; s.Actions["Audio"]["DeviceName"] = "Headset (USB Audio)";
             s.Actions["Power"]["Enabled"] = true;
             s.Actions["KeepAwake"]["Enabled"] = true;

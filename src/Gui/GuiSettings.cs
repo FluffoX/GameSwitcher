@@ -8,6 +8,7 @@ namespace GameSwitcher.Gui
     {
         public Dictionary<string, GameRef> Selected = new Dictionary<string, GameRef>();
         public Dictionary<string, ActionSet> Profiles = new Dictionary<string, ActionSet>();
+        public List<GameRef> Scenes = new List<GameRef>();   // their actions are in Profiles under the scene's key
         public ActionSet Actions = new ActionSet(null);
         public List<string> CustomFolders = new List<string>(), CustomExes = new List<string>();
         public string Language = "", Hotkey = "Ctrl+Alt+G", Theme = "system";
@@ -37,6 +38,8 @@ namespace GameSwitcher.Gui
             if (raw.Dict("Profiles") is Dictionary<string, object> profiles)
                 foreach (var p in profiles) s.Profiles[p.Key] = new ActionSet(p.Value as Dictionary<string, object>);
             s.Actions = c.ActionsFor(null);
+            s.Scenes = c.Scenes;
+            foreach (var scene in s.Scenes) if (!s.Profiles.ContainsKey(scene.Key)) s.Profiles[scene.Key] = s.Actions.Clone();
             s.CustomFolders = raw.Strings("CustomFolders").ToList();
             s.CustomExes = raw.Strings("CustomExes").ToList();
             s.Language = raw.Str("Language");
@@ -58,6 +61,7 @@ namespace GameSwitcher.Gui
             {
                 ["Selected"] = Selected.Values.Select(Ref).ToArray(),
                 ["Profiles"] = Profiles.ToDictionary(p => p.Key, p => (object)p.Value.Values),
+                ["Scenes"] = Scenes.Select(Ref).ToArray(),
                 ["Actions"] = Actions.Values,
                 ["CustomFolders"] = CustomFolders.ToArray(),
                 ["CustomExes"] = CustomExes.ToArray(),

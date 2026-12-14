@@ -30,6 +30,8 @@ Schaltet unter Windows 11 automatisch um, sobald du ein Spiel startest – und a
 - Optional reagiert GameSwitcher auf jedes Spiel, das Windows erkennt, ohne es vorher anzuhaken.
 - **Start über GameSwitcher:** Spiele, die aus der Liste, über **Zuletzt gespielt** im Tray-Menü oder über eine Desktop-Verknüpfung von GameSwitcher (Rechtsklick auf ein Spiel) gestartet werden, bekommen ihr Profil *vor* dem Start – wichtig für Spiele, die HDR oder die Auflösung nur beim Start prüfen. Langsame Launcher bekommen bis zu zwei Minuten Zeit.
 - **Tastenkürzel** (Standard Strg+Alt+G) für einen manuellen Spielmodus, z. B. für Emulatoren oder Browserspiele.
+- **Nicht nur für Spiele:** Mit „Hinzufügen…“ unter der Liste bekommt jedes Programm ein Profil, z. B. ein Videoplayer mit HDR oder Teams mit Headset und Mikrofon.
+- **Szenen:** Profile ohne Programm, z. B. „Filmabend“ mit HDR und Ton über den Fernseher. Du legst sie mit „Hinzufügen… → Neue Szene…“ an und schaltest sie mit *Starten* neben dem Profil oder im Tray-Menü unter *Szenen* ein und wieder aus; eine laufende Szene hat Vorrang vor Spielen.
 - Reagiert innerhalb von etwa einer Sekunde.
 
 **Im Alltag**

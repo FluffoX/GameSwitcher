@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Scenes:** profiles without a program, e.g. “Movie night” with HDR and sound through the TV. Create them with *Add… → New scene…*, set their actions like any profile and turn them on and off with *Start* next to the profile or in the tray menu under *Scenes* (only shown once a scene exists). A running scene takes precedence over a game; the game gets its own profile back when the scene ends.
+- **Any program:** *Add…* below the list now also offers the running programs, so a video player, an editor or a video call app can get its own profile.
+- **Simpler window:** one *Add…* button (running program, program file, games folder, new scene) instead of separate buttons, and *Show log* moved to the settings next to the service; clicking an unchecked game no longer shows the default profile as if it applied to it; the top line shows what the service applies right now (game, scene or manual game mode). The revert options now read “at the end” instead of “after the game”, as they also apply to programs and scenes.
+- Settings and state files are now written to a temporary file first and then swapped in, so the window and the service never read a half-written file and a crash or power cut cannot damage them.
+- Turning on the manual game mode while a game runs now takes over at once instead of waiting for the game to exit.
+
 ## 2.5.0
 
 Everything new is optional and can be turned off in the settings; whatever changes the system is off until you turn it on.
