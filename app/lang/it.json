@@ -327,5 +327,9 @@
   "tray.sceneAuto": "{0}  · automatica",
   "log.triggerOn": "Scena {0}: condizione soddisfatta ({1})",
   "log.triggerOff": "Scena {0}: condizione non più soddisfatta ({1})",
-  "log.sceneHotkeyFailed": "Impossibile registrare la scorciatoia {0} per la scena {1} (già in uso?)."
+  "log.sceneHotkeyFailed": "Impossibile registrare la scorciatoia {0} per la scena {1} (già in uso?).",
+  "actions.more": "▸ Mostra altre azioni ({0})",
+  "actions.less": "▴ Mostra meno azioni",
+  "opt.advanced": "Vista esperta (mostra tutte le opzioni)",
+  "hint.advanced": "Mostra le azioni meno comuni (ad es. microfono, mouse, grafica, script), la colonna dei processi e altre impostazioni. Ciò che un profilo usa già resta sempre visibile."
 }

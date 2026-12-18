@@ -327,5 +327,9 @@
   "tray.sceneAuto": "{0}  · automatique",
   "log.triggerOn": "Scène {0} : condition remplie ({1})",
   "log.triggerOff": "Scène {0} : condition plus remplie ({1})",
-  "log.sceneHotkeyFailed": "Le raccourci {0} de la scène {1} n’a pas pu être enregistré (déjà utilisé ?)."
+  "log.sceneHotkeyFailed": "Le raccourci {0} de la scène {1} n’a pas pu être enregistré (déjà utilisé ?).",
+  "actions.more": "▸ Afficher plus d’actions ({0})",
+  "actions.less": "▴ Afficher moins d’actions",
+  "opt.advanced": "Vue experte (afficher toutes les options)",
+  "hint.advanced": "Affiche les actions moins courantes (p. ex. micro, souris, graphismes, scripts), la colonne des processus et d’autres réglages. Ce qu’un profil utilise déjà reste toujours visible."
 }

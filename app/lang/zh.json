@@ -328,5 +328,9 @@
   "tray.sceneAuto": "{0}  · 自动",
   "log.triggerOn": "场景 {0}：条件满足（{1}）",
   "log.triggerOff": "场景 {0}：条件不再满足（{1}）",
-  "log.sceneHotkeyFailed": "无法为场景 {1} 注册快捷键 {0}（已被占用？）。"
+  "log.sceneHotkeyFailed": "无法为场景 {1} 注册快捷键 {0}（已被占用？）。",
+  "actions.more": "▸ 显示更多操作（{0}）",
+  "actions.less": "▴ 显示较少操作",
+  "opt.advanced": "专家视图（显示所有选项）",
+  "hint.advanced": "显示不常用的操作（例如麦克风、鼠标、图形、脚本）、进程列和更多设置。配置中已使用的项目始终可见。"
 }

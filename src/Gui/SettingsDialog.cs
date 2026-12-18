@@ -44,7 +44,11 @@ namespace GameSwitcher.Gui
         readonly Label lblCouchDisplay = NewLabel(new Padding(23, 9, 8, 3)), lblCouchAudio = NewLabel(new Padding(23, 9, 8, 3)), lblCouchCommand = NewLabel(new Padding(23, 9, 8, 3));
         readonly ComboBox cmbCouchDisplay, cmbCouchAudio;
         readonly TextBox txtCouchCommand = new TextBox { Margin = new Padding(3, 6, 3, 3) };
-        readonly CheckBox chkHints = NewCheck(new Padding(3, 6, 3, 3));
+        readonly CheckBox chkHints = NewCheck(new Padding(3, 6, 3, 3)), chkAdvanced = NewCheck(new Padding(3, 4, 3, 3));
+        // rows that are shown or hidden as a whole
+        FlowLayoutPanel rowHotkey, rowBatteryWarn, rowCouchDisplay, rowCouchAudio, rowCouchCommand;
+        // expert options already in use when the window opened stay visible in the simple view
+        readonly bool trayHdrInUse, couchCommandInUse, couchRevertInUse, couchSkipInUse;
         // Explanations below the options (key, label, option that also gets it as tooltip)
         readonly List<(Label Label, string Key, Control Owner)> hints = new List<(Label, string, Control)>();
         readonly ToolTip tips = new ToolTip { AutoPopDelay = 30000, InitialDelay = 500 };
@@ -112,17 +116,26 @@ namespace GameSwitcher.Gui
             foreach (var c in new[] { chkAutoDetect, chkTrayHdr, chkNotify, chkSummary, chkRecent, chkBattery, chkCouch }) c.Tag = wide;
             foreach (var c in new[] { chkBatteryStart, chkCouchRevert, chkCouchSkip }) c.Tag = indented;
             chkBatteryWarn.Tag = indented - LogicalToDeviceUnits(80);
-            chkHints.Tag = wide;
+            chkHints.Tag = chkAdvanced.Tag = wide;
+            trayHdrInUse = settings.TrayHdrToggle;
+            couchCommandInUse = settings.Couch.Command.Length > 0;
+            couchRevertInUse = !settings.Couch.Revert;
+            couchSkipInUse = !settings.Couch.SkipProfile;
+            rowHotkey = Row(chkHotkey, txtHotkey);
+            rowBatteryWarn = Row(chkBatteryWarn, numThreshold, lblPercent);
+            rowCouchDisplay = Row(lblCouchDisplay, cmbCouchDisplay);
+            rowCouchAudio = Row(lblCouchAudio, cmbCouchAudio);
+            rowCouchCommand = Row(lblCouchCommand, txtCouchCommand);
 
             var left = Column(secGeneral, chkAutostart, Hint("hint.autostart", chkAutostart), Row(lblService, btnService, btnLog),
-                Row(lblLanguage, cmbLanguage), Row(lblTheme, cmbTheme), chkHints,
+                Row(lblLanguage, cmbLanguage), Row(lblTheme, cmbTheme), chkHints, chkAdvanced, Hint("hint.advanced", chkAdvanced),
                 chkNotify, Hint("hint.notifications", chkNotify), chkTrayHdr, chkAutoDetect, Hint("hint.autoDetect", chkAutoDetect),
-                Row(chkHotkey, txtHotkey), Hint("hotkey.hint", chkHotkey, lblHotkeyHint),
+                rowHotkey, Hint("hotkey.hint", chkHotkey, lblHotkeyHint),
                 Row(chkUpdates, btnCheck), Hint("hint.updates", chkUpdates), lblUpdate, lnkAbout);
             var right = Column(secComfort, chkSummary, Hint("hint.sessionSummary", chkSummary), chkRecent, Hint("hint.recentGames", chkRecent),
-                secBattery, chkBattery, Row(chkBatteryWarn, numThreshold, lblPercent), chkBatteryStart, Hint("battery.hint", chkBattery, lblBatteryHint),
-                secCouch, chkCouch, Hint("couch.hint", chkCouch, lblCouchHint), Row(lblCouchDisplay, cmbCouchDisplay), Row(lblCouchAudio, cmbCouchAudio),
-                Row(lblCouchCommand, txtCouchCommand), Hint("hint.couchCommand", txtCouchCommand), chkCouchRevert, chkCouchSkip);
+                secBattery, chkBattery, rowBatteryWarn, chkBatteryStart, Hint("battery.hint", chkBattery, lblBatteryHint),
+                secCouch, chkCouch, Hint("couch.hint", chkCouch, lblCouchHint), rowCouchDisplay, rowCouchAudio,
+                rowCouchCommand, Hint("hint.couchCommand", txtCouchCommand), chkCouchRevert, chkCouchSkip);
             var columns = Row(left, right);
             var panel = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Padding = new Padding(14, 10, 14, 10) };
             panel.Controls.AddRange(new Control[] { columns, btnClose });
@@ -154,6 +167,7 @@ namespace GameSwitcher.Gui
             chkCouchRevert.Checked = settings.Couch.Revert;
             chkCouchSkip.Checked = settings.Couch.SkipProfile;
             chkHints.Checked = settings.ShowHints;
+            chkAdvanced.Checked = settings.ShowAdvanced;
             txtCouchCommand.Text = settings.Couch.Command;
             FillCouchAudio();
             loading = false;
@@ -225,6 +239,7 @@ namespace GameSwitcher.Gui
             chkCouchRevert.Text = T("couch.revert");
             chkCouchSkip.Text = T("couch.skipProfile");
             chkHints.Text = T("opt.hints");
+            chkAdvanced.Text = T("opt.advanced");
             var hintFont = new Font(main.Font.FontFamily, 8.25f);
             foreach (var (label, key, owner) in hints) { label.Text = T(key); label.Font = hintFont; label.Visible = settings.ShowHints; tips.SetToolTip(owner, T(key)); }
             loading = true;
@@ -246,6 +261,31 @@ namespace GameSwitcher.Gui
             FillCouchAudio();
             loading = false;
             Theme.FitCheckBoxes(this);
+            UpdateVisibility();
+        }
+
+        // Simple view: expert options only when wanted (or already in use); sub-options only while their main
+        // option is on. Their explanations follow them.
+        void UpdateVisibility()
+        {
+            bool adv = settings.ShowAdvanced;
+            SuspendLayout();
+            void Show(Control c, bool visible, Control hintOwner = null)
+            {
+                c.Visible = visible;
+                foreach (var h in hints.Where(h => h.Owner == (hintOwner ?? c))) h.Label.Visible = visible && settings.ShowHints;
+            }
+            Show(chkTrayHdr, adv || trayHdrInUse);
+            Show(rowHotkey, adv, chkHotkey);
+            Show(rowBatteryWarn, chkBattery.Checked);
+            Show(chkBatteryStart, chkBattery.Checked);
+            bool couch = chkCouch.Checked;
+            Show(rowCouchDisplay, couch);
+            Show(rowCouchAudio, couch);
+            Show(rowCouchCommand, couch && (adv || couchCommandInUse), txtCouchCommand);
+            Show(chkCouchRevert, couch && (adv || couchRevertInUse));
+            Show(chkCouchSkip, couch && (adv || couchSkipInUse));
+            ResumeLayout();
         }
 
         // Sub-options are only usable while their main option is on
@@ -254,6 +294,7 @@ namespace GameSwitcher.Gui
             // selection fields stay usable (disabled ones render poorly in the dark design)
             chkBatteryWarn.Enabled = chkBatteryStart.Enabled = chkBattery.Checked;
             chkCouchRevert.Enabled = chkCouchSkip.Enabled = chkCouch.Checked;
+            if (!loading) UpdateVisibility();
         }
 
         // "Ctrl+Alt+G" from a key press; a hotkey needs at least one modifier
@@ -348,6 +389,11 @@ namespace GameSwitcher.Gui
             chkCouch.CheckedChanged += (s, e) => Changed(() => settings.Couch.Enabled = chkCouch.Checked);
             chkCouchRevert.CheckedChanged += (s, e) => Changed(() => settings.Couch.Revert = chkCouchRevert.Checked);
             chkCouchSkip.CheckedChanged += (s, e) => Changed(() => settings.Couch.SkipProfile = chkCouchSkip.Checked);
+            chkAdvanced.CheckedChanged += (s, e) => Changed(() =>
+            {
+                settings.ShowAdvanced = chkAdvanced.Checked;
+                main.UpdateAdvanced();
+            });
             chkHints.CheckedChanged += (s, e) => Changed(() =>
             {
                 settings.ShowHints = chkHints.Checked;

@@ -46,6 +46,7 @@ Automatically switches Windows 11 settings as soon as you start a game or any ot
 - **Your manual changes win:** settings you change yourself during a game are not reset.
 - **12 languages:** English, Deutsch, Español, Français, Italiano, Português, Polski, Türkçe, Русский, 中文（简体）, 日本語, 한국어.
 - **Explanations with examples** below the options and as tooltips (can be turned off in the settings).
+- **Simple view:** the right side first shows only the common actions (HDR, resolution, sound, volume, power plan, standby, programs). **“Show more actions”** below the actions or the **expert view** in the settings reveals the rest (microphone, brightness, mouse and keyboard, graphics, scripts), plus the processes column and more settings. Whatever a profile already uses always stays visible; sub-options (battery warning, couch mode) only appear once their main option is on.
 - **Dark mode**, following Windows or set manually.
 - **Update check** against GitHub releases (can be turned off).
 

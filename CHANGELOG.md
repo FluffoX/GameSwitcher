@@ -5,6 +5,7 @@
 - **Automatic scenes:** a scene can now start by itself – *Automatic…* below the scene sets a time window with days (also across midnight), the power source (on battery / plugged in), a connected audio device (headset, dock, TV) and being away from the PC for some minutes. The scene runs while all chosen conditions hold and ends when one no longer does; conditions have to hold for a few seconds, so a short flicker does not switch anything.
 - **Hotkey per scene:** every scene can get its own global hotkey that turns it on and off, with or without conditions. The tray menu shows it next to the scene.
 - **Clear priority:** chosen by hand (scene or manual game mode) > running games and programs > scenes started by their conditions. A game takes over from an automatic scene, which comes back when the game ends. A scene turned off by hand while its conditions hold stays off until they end once.
+- **Simple view:** the actions panel first shows only the common actions; *Show more actions* below them (or *Expert view* in the settings) reveals microphone, brightness, night light, extra monitors, mouse and keyboard, graphics and scripts, plus the processes column and the expert settings (tray HDR click, manual game mode hotkey, couch mode command and options). Actions a profile already uses always stay visible, and sections without visible actions disappear. Sub-options of the battery display and couch mode only appear while the main option is on.
 - The log notes when a scene's condition is met or no longer met.
 
 ## 2.6.0

@@ -63,6 +63,11 @@ namespace GameSwitcher.Gui
         readonly Button btnToggleHdr, btnPause, btnRescan, btnAdd, btnRemove, btnStats, btnSettings, btnSceneToggle, btnSceneRename, btnSceneDelete, btnSceneAuto;
         readonly Button btnCloseAdd, btnCloseRemove, btnStartAdd, btnStartRemove, btnScriptStart, btnScriptEnd;
         readonly LinkLabel lnkUpdate = new LinkLabel();
+        // simple view: the rarely used actions are hidden until "More actions" (or when a profile uses them)
+        readonly LinkLabel lnkMoreActions = new LinkLabel { AutoSize = true, Margin = new Padding(3, 14, 3, 10) };
+        readonly List<(string Action, Control[] Controls)> advanced = new List<(string, Control[])>();
+        HashSet<string> advancedInUse = new HashSet<string>();   // advanced actions the shown profile uses (fixed while editing)
+        const int ProcessesColumn = 5;
         readonly TextBox txtSearch = new TextBox(), txtScriptStart = new TextBox(), txtScriptEnd = new TextBox();
         readonly ComboBox cmbSource, cmbProfile, cmbDisplay, cmbAudio, cmbMic, cmbPower, cmbAutoHdr, cmbHdrDisplay;
         readonly CheckBox chkOnlySelected, chkOwnProfile;
@@ -106,6 +111,7 @@ namespace GameSwitcher.Gui
             list.Dock = DockStyle.Fill; list.View = View.Details; list.CheckBoxes = true; list.FullRowSelect = true;
             list.HideSelection = false; list.MultiSelect = false; list.ShowItemToolTips = true;
             foreach (int w in new[] { 290, 90, 80, 85, 105, 300 }) list.Columns.Add("", Px(w));
+            if (!settings.ShowAdvanced) list.Columns[ProcessesColumn].Width = 0;   // the process names are for experts
             images.ColorDepth = ColorDepth.Depth32Bit; images.ImageSize = new Size(Px(16), Px(16));
             list.SmallImageList = images;
             list.ListViewItemSorter = sorter;
@@ -253,6 +259,26 @@ namespace GameSwitcher.Gui
                 actionsPanel.Controls.Add(s.Header);
                 actionsPanel.Controls.AddRange(s.Members);
             }
+            actionsPanel.Controls.Add(lnkMoreActions);
+
+            // Expert actions: hidden in the simple view unless the shown profile uses them (with their explanations)
+            Control[] With(Control owner, params Control[] more) =>
+                new[] { owner }.Concat(more).Concat(hints.Where(h => h.Owner == owner).Select(h => (Control)h.Label)).ToArray();
+            advanced.AddRange(new[]
+            {
+                ("Sdr", With(chkSdr, sdrRow, chkSdrRevert)),
+                ("Brightness", With(chkBright, brightRow, chkBrightRevert)),
+                ("Monitors", With(chkMonitors, chkMonitorsRevert)),
+                ("NightLight", With(chkNight, chkNightRevert)),
+                ("Mic", With(chkMic, cmbMic, chkMicRevert)),
+                ("MouseAccel", With(chkMouseAccel, chkMouseAccelRevert)),
+                ("MouseSpeed", With(chkSpeed, speedRow, chkSpeedRevert)),
+                ("AccessKeys", With(chkAccess, chkAccessRevert)),
+                ("WinKey", With(chkWinKey)),
+                ("Gpu", With(chkGpu)),
+                ("AutoHdr", With(cmbAutoHdr, autoHdrRow)),
+                ("Script", With(chkScript, lblScriptStart, scriptStartRow, lblScriptEnd, scriptEndRow)),
+            });
 
             // Simple fields: control -> action/field, and which controls depend on which checkbox
             bindings = new List<(Control, string, string)>
@@ -1095,13 +1121,34 @@ namespace GameSwitcher.Gui
                 bool collapsed = settings.Collapsed.Contains(s.Id);
                 // per-program options (graphics settings, Windows key in the game window) mean nothing for a scene
                 bool hidden = EditingScene && s.Id == "graphics";
+                // a section whose actions are all hidden in the simple view disappears with them
+                if (!settings.ShowAdvanced && s.Actions.All(x => advanced.Any(adv => adv.Action == x) && !advancedInUse.Contains(x))) hidden = true;
                 s.Header.Visible = !hidden;
                 int on = s.Actions.Count(x => x == "AutoHdr" ? a["AutoHdr"].Str("Mode") is string m && m != "default" && m.Length > 0 : a.On(x));
                 s.Header.Text = (collapsed ? "▸ " : "▾ ") + T(s.TextKey) + (collapsed && on > 0 ? "   ·   " + T("sec.active", on) : "");
                 foreach (Control c in s.Members)
-                    c.Visible = !hidden && !collapsed && (c != hdrDisplayRow || showHdrDisplay) && (settings.ShowHints || !IsHint(c)) && !(EditingScene && IsWinKeyControl(c));
+                    c.Visible = !hidden && !collapsed && (c != hdrDisplayRow || showHdrDisplay) && (settings.ShowHints || !IsHint(c))
+                                && !(EditingScene && IsWinKeyControl(c)) && !HiddenAsAdvanced(c);
             }
+            // how many actions the simple view leaves out here (a scene has no graphics or Windows key actions)
+            int more = advanced.Count(x => !advancedInUse.Contains(x.Action) && !(EditingScene && (x.Action == "Gpu" || x.Action == "AutoHdr" || x.Action == "WinKey")));
+            lnkMoreActions.Text = settings.ShowAdvanced ? T("actions.less") : T("actions.more", more);
+            lnkMoreActions.Visible = settings.ShowAdvanced || more > 0;
             actionsPanel.ResumeLayout();
+        }
+
+        // An expert action counts as in use when it is on (Auto HDR: when it is not left to Windows)
+        static bool InUse(ActionSet a, string action) =>
+            action == "AutoHdr" ? a["AutoHdr"].Str("Mode") is string m && m.Length > 0 && m != "default" : a.On(action);
+
+        bool HiddenAsAdvanced(Control c) =>
+            !settings.ShowAdvanced && advanced.Any(x => !advancedInUse.Contains(x.Action) && x.Controls.Contains(c));
+
+        // Called by the settings window and the link below the actions
+        public void UpdateAdvanced()
+        {
+            list.Columns[ProcessesColumn].Width = settings.ShowAdvanced ? Px(300) : 0;
+            UpdateSections();
         }
 
         bool IsWinKeyControl(Control c) => c == chkWinKey || hints.Any(h => h.Label == c && h.Owner == chkWinKey);
@@ -1175,6 +1222,8 @@ namespace GameSwitcher.Gui
             cmbAutoHdr.SelectedItem = cmbAutoHdr.Items.Cast<Item>().FirstOrDefault(i => i.Code == autoHdr) ?? cmbAutoHdr.Items.Cast<Item>().FirstOrDefault();
             lstClose.Items.Clear(); foreach (string p in a["CloseApps"].Strings("Apps")) lstClose.Items.Add(AppEntry(p));
             lstStart.Items.Clear(); foreach (string p in a["StartApps"].Strings("Apps")) lstStart.Items.Add(AppEntry(p));
+            // fixed until another profile is shown, so an action turned off here does not vanish under the mouse
+            advancedInUse = new HashSet<string>(advanced.Select(x => x.Action).Where(x => InUse(a, x)));
             loading = false;
             UpdateActionControls();
         }
@@ -1265,6 +1314,12 @@ namespace GameSwitcher.Gui
             btnRemove.Click += (s, e) => RemoveSelectedGame();
             btnSettings.Click += (s, e) => { using (var dlg = new SettingsDialog(this, settings)) dlg.ShowDialog(this); };
             btnStats.Click += (s, e) => { using (var dlg = new StatsDialog(this, ReadPlaytime(), Theme.IsDark(settings.Theme))) dlg.ShowDialog(this); };
+            lnkMoreActions.LinkClicked += (s, e) =>
+            {
+                settings.ShowAdvanced = !settings.ShowAdvanced;
+                Save();
+                UpdateAdvanced();
+            };
             lnkUpdate.LinkClicked += (s, e) => Process.Start($"https://github.com/{AppInfo.Repo}/releases/latest");
 
             btnToggleHdr.Click += (s, e) =>

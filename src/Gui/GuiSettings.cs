@@ -22,6 +22,7 @@ namespace GameSwitcher.Gui
         // Collapsed sections of the actions panel; the rarely used ones start collapsed
         public HashSet<string> Collapsed = new HashSet<string> { "input", "graphics" };
         public bool ShowHints = true;   // explanations below the options
+        public bool ShowAdvanced;       // expert view: all actions, the processes column and every setting
         public bool Demo;
 
         public static GuiSettings Load()
@@ -32,6 +33,7 @@ namespace GameSwitcher.Gui
             s.Battery = c.Battery; s.BatteryWarn = c.BatteryWarn; s.BatteryGameStart = c.BatteryGameStart; s.BatteryThreshold = c.BatteryThreshold;
             s.Couch = c.Couch;
             s.ShowHints = c.Raw.Bool("ShowHints", true);
+            s.ShowAdvanced = c.Raw.Bool("ShowAdvanced");
             s.GraphicsManaged = c.Raw.Dict("GraphicsManaged") ?? new Dictionary<string, object>();
             if (c.Raw.ContainsKey("CollapsedSections")) s.Collapsed = new HashSet<string>(c.Raw.Strings("CollapsedSections"));
             var raw = c.Raw;
@@ -90,6 +92,7 @@ namespace GameSwitcher.Gui
                 ["GraphicsManaged"] = GraphicsManaged,
                 ["CollapsedSections"] = Collapsed.ToArray(),
                 ["ShowHints"] = ShowHints,
+                ["ShowAdvanced"] = ShowAdvanced,
                 // all found games, so the service's automatic detection uses the same keys as the list;
                 // with launch information for "Recently played" in the tray menu
                 ["Library"] = library.Where(g => g.Source != "Missing").Select(g => new Dictionary<string, object>

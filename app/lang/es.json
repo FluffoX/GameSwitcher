@@ -327,5 +327,9 @@
   "tray.sceneAuto": "{0}  · automática",
   "log.triggerOn": "Escena {0}: condición cumplida ({1})",
   "log.triggerOff": "Escena {0}: condición ya no cumplida ({1})",
-  "log.sceneHotkeyFailed": "No se pudo registrar el atajo {0} para la escena {1} (¿ya está en uso?)."
+  "log.sceneHotkeyFailed": "No se pudo registrar el atajo {0} para la escena {1} (¿ya está en uso?).",
+  "actions.more": "▸ Mostrar más acciones ({0})",
+  "actions.less": "▴ Mostrar menos acciones",
+  "opt.advanced": "Vista experta (mostrar todas las opciones)",
+  "hint.advanced": "Muestra acciones menos habituales (p. ej. micrófono, ratón, gráficos, scripts), la columna de procesos y más ajustes. Lo que un perfil ya usa siempre sigue visible."
 }

@@ -327,5 +327,9 @@
   "tray.sceneAuto": "{0}  · automatycznie",
   "log.triggerOn": "Scena {0}: warunek spełniony ({1})",
   "log.triggerOff": "Scena {0}: warunek już niespełniony ({1})",
-  "log.sceneHotkeyFailed": "Nie udało się zarejestrować skrótu {0} dla sceny {1} (już zajęty?)."
+  "log.sceneHotkeyFailed": "Nie udało się zarejestrować skrótu {0} dla sceny {1} (już zajęty?).",
+  "actions.more": "▸ Pokaż więcej akcji ({0})",
+  "actions.less": "▴ Pokaż mniej akcji",
+  "opt.advanced": "Widok eksperta (pokaż wszystkie opcje)",
+  "hint.advanced": "Pokazuje rzadziej używane akcje (np. mikrofon, mysz, grafika, skrypty), kolumnę procesów i dodatkowe ustawienia. To, czego profil już używa, zawsze pozostaje widoczne."
 }

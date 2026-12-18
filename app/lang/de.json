@@ -327,5 +327,9 @@
   "tray.sceneAuto": "{0}  · automatisch",
   "log.triggerOn": "Szene {0}: Bedingung erfüllt ({1})",
   "log.triggerOff": "Szene {0}: Bedingung nicht mehr erfüllt ({1})",
-  "log.sceneHotkeyFailed": "Tastenkürzel {0} für Szene {1} ließ sich nicht registrieren (schon belegt?)."
+  "log.sceneHotkeyFailed": "Tastenkürzel {0} für Szene {1} ließ sich nicht registrieren (schon belegt?).",
+  "actions.more": "▸ Weitere Aktionen anzeigen ({0})",
+  "actions.less": "▴ Weniger Aktionen anzeigen",
+  "opt.advanced": "Expertenansicht (alle Optionen anzeigen)",
+  "hint.advanced": "Zeigt seltener gebrauchte Aktionen (z. B. Mikrofon, Maus, Grafik, Skripte), die Prozess-Spalte und weitere Einstellungen. Was ein Profil schon nutzt, bleibt immer sichtbar."
 }

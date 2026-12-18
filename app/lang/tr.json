@@ -327,5 +327,9 @@
   "tray.sceneAuto": "{0}  · otomatik",
   "log.triggerOn": "Sahne {0}: koşul sağlandı ({1})",
   "log.triggerOff": "Sahne {0}: koşul artık sağlanmıyor ({1})",
-  "log.sceneHotkeyFailed": "{1} sahnesi için {0} kısayolu kaydedilemedi (zaten kullanımda mı?)."
+  "log.sceneHotkeyFailed": "{1} sahnesi için {0} kısayolu kaydedilemedi (zaten kullanımda mı?).",
+  "actions.more": "▸ Daha fazla eylem göster ({0})",
+  "actions.less": "▴ Daha az eylem göster",
+  "opt.advanced": "Uzman görünümü (tüm seçenekleri göster)",
+  "hint.advanced": "Daha az kullanılan eylemleri (ör. mikrofon, fare, grafik, betikler), işlemler sütununu ve ek ayarları gösterir. Bir profilin zaten kullandıkları her zaman görünür kalır."
 }

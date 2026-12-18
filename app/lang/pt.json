@@ -327,5 +327,9 @@
   "tray.sceneAuto": "{0}  · automática",
   "log.triggerOn": "Cena {0}: condição atendida ({1})",
   "log.triggerOff": "Cena {0}: condição não mais atendida ({1})",
-  "log.sceneHotkeyFailed": "Não foi possível registrar o atalho {0} para a cena {1} (já em uso?)."
+  "log.sceneHotkeyFailed": "Não foi possível registrar o atalho {0} para a cena {1} (já em uso?).",
+  "actions.more": "▸ Mostrar mais ações ({0})",
+  "actions.less": "▴ Mostrar menos ações",
+  "opt.advanced": "Visão avançada (mostrar todas as opções)",
+  "hint.advanced": "Mostra ações menos comuns (p. ex. microfone, mouse, gráficos, scripts), a coluna de processos e mais configurações. O que um perfil já usa sempre continua visível."
 }

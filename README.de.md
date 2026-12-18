@@ -46,6 +46,7 @@ Schaltet unter Windows 11 automatisch um, sobald du ein Spiel oder ein beliebige
 - **Deine Änderungen haben Vorrang:** Was du während des Spiels selbst umstellst, wird nicht zurückgesetzt.
 - **12 Sprachen:** English, Deutsch, Español, Français, Italiano, Português, Polski, Türkçe, Русский, 中文（简体）, 日本語, 한국어.
 - **Erklärungen mit Beispielen** unter den Optionen und als Tooltips (in den Einstellungen abschaltbar).
+- **Einfache Ansicht:** Rechts stehen zunächst nur die häufigen Aktionen (HDR, Auflösung, Ton, Lautstärke, Energiesparplan, Standby, Programme). **„Weitere Aktionen anzeigen“** unter den Aktionen oder die **Expertenansicht** in den Einstellungen blendet den Rest ein (Mikrofon, Helligkeit, Maus und Tastatur, Grafik, Skripte), dazu die Prozess-Spalte und weitere Einstellungen. Was ein Profil schon nutzt, bleibt immer sichtbar; Unteroptionen (Akkuwarnung, Couch-Modus) erscheinen erst, wenn die Hauptoption an ist.
 - **Dark Mode**, wie Windows oder fest eingestellt.
 - **Update-Prüfung** gegen die GitHub-Releases (abschaltbar).
 

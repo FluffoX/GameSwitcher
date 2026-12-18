@@ -327,5 +327,9 @@
   "tray.sceneAuto": "{0}  · automatic",
   "log.triggerOn": "Scene {0}: condition met ({1})",
   "log.triggerOff": "Scene {0}: condition no longer met ({1})",
-  "log.sceneHotkeyFailed": "Hotkey {0} for scene {1} could not be registered (already taken?)."
+  "log.sceneHotkeyFailed": "Hotkey {0} for scene {1} could not be registered (already taken?).",
+  "actions.more": "▸ Show more actions ({0})",
+  "actions.less": "▴ Show fewer actions",
+  "opt.advanced": "Expert view (show all options)",
+  "hint.advanced": "Shows less common actions (e.g. microphone, mouse, graphics, scripts), the processes column and more settings. Whatever a profile already uses always stays visible."
 }
