@@ -4,7 +4,7 @@
 
 **English** | [Deutsch](README.de.md)
 
-Automatically switches Windows 11 settings as soon as you start a game or any other program – and, if you want, switches everything back afterwards. With **scenes** you turn the same settings on by hand, e.g. for a movie night.
+Automatically switches Windows 11 settings as soon as you start a game or any other program – and, if you want, switches everything back afterwards. With **scenes** you turn the same settings on by hand, with a hotkey or **automatically** – e.g. in the evening, on battery, when the headset is plugged in or when you are away from the PC.
 
 ![GameSwitcher](assets/screenshot.png)
 
@@ -31,7 +31,7 @@ Automatically switches Windows 11 settings as soon as you start a game or any ot
 - **Start through GameSwitcher:** games started from GameSwitcher's list, from **Recently played** in the tray menu or from a desktop shortcut it creates (right-click a game) get their profile applied *before* they start – important for games that check HDR or the resolution only at startup. The session waits up to two minutes for slow launchers.
 - **Hotkey** (default Ctrl+Alt+G) for a manual game mode, e.g. for emulators or browser games.
 - **Not just for games:** any program can get a profile, e.g. a video player with HDR or Teams with headset and microphone (see [Programs and scenes](#programs-and-scenes)).
-- **Scenes:** profiles without a program, e.g. “Movie night” with HDR and sound through the TV, turned on and off in the window or the tray menu (see [Programs and scenes](#programs-and-scenes)).
+- **Scenes:** profiles without a program, e.g. “Movie night” with HDR and sound through the TV, turned on and off in the window, the tray menu or with a hotkey – or started automatically by time, battery, audio device or being away (see [Programs and scenes](#programs-and-scenes)).
 - Reacts within about a second.
 
 **Everyday use**
@@ -76,19 +76,38 @@ As with games, everything is applied as soon as the program runs and reverted ab
 
 ### Scenes
 
-A scene is a profile without a program that you turn on and off by hand.
+A scene is a profile without a program that you turn on and off by hand – or that turns itself on with **“Automatic…”**.
 
 1. **Create:** click **“Add…” → “New scene…”** at the bottom and enter a name, e.g. “Movie night”. The scene starts as a copy of the default profile and is selected on the right under **Profile** as “Scene: Movie night”.
 2. **Set up:** check on the right what should happen, e.g. turn on HDR, sound through the TV, prevent display standby. The “… at the end” options decide what is reverted when you turn the scene off. Everything is saved right away.
 3. **Turn on and off:** in the window with **“Start”** / **“Stop”** below the profile, or in the tray menu (right-click the icon) under **“Scenes”** – the active scene has a check mark, a second click turns it off. The top of the window then shows “Active: Movie night”.
 
 Good to know:
-- A running scene **takes precedence over games**. When you turn it off, a running game gets its profile back at once.
+- A scene started by hand **takes precedence over games**. When you turn it off, a running game gets its profile back at once.
 - Choosing another scene switches over directly.
 - A scene stays on until you turn it off. During a pause it is reverted and applied again afterwards.
 - **“Rename scene…”** and **“Delete scene”** are next to “Start”. Graphics per program and blocking the Windows key aren't available for scenes, as they need a program.
 
 Ideas: **Movie night** (HDR, sound through the TV, no standby), **Video call** (headset and microphone, volume 60 %), **Focus** (close Discord and Steam, start them again at the end).
+
+### Automatic start
+
+With **“Automatic…”** below a scene you decide when it starts by itself. It runs while **all** chosen conditions hold and ends as soon as one of them no longer holds:
+
+| Condition | Example |
+| --- | --- |
+| **Time window** and days (also across midnight) | “Evening” Mon–Fri 18:00–23:00: night light on, volume 30 % |
+| **Power source:** on battery or plugged in | “On the go” on battery: power saver plan, 60 Hz, brightness 50 % |
+| **Audio device connected** (output or microphone) | “Headset”: sound and microphone on the headset as soon as the dongle is plugged in |
+| **Away** for at least N minutes | “Break”: volume down, power saver plan; ends with the first mouse movement |
+
+Each scene can also get **its own hotkey** that turns it on and off from anywhere – with or without conditions.
+
+Good to know:
+- **Priority:** scenes started by hand and the manual game mode > running games and programs > scenes started automatically. When a game starts it takes over; when it ends, the automatic scene comes back.
+- If you turn off a scene that started automatically, it stays off until its conditions end once (e.g. until the next evening).
+- A condition has to hold for a few seconds, so a short flicker (power plug, a device reconnecting) does not switch anything.
+- In the tray menu, automatic scenes are marked “· automatic”; the log shows when a condition was met.
 
 ## Installation
 

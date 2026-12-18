@@ -38,6 +38,7 @@ namespace GameSwitcher
         public bool SessionSummary = true, RecentInTray = true, Battery = true, BatteryWarn = true, BatteryGameStart = true;
         public int BatteryThreshold = 20;
         public CouchSettings Couch = new CouchSettings();
+        public Dictionary<string, SceneTrigger> Triggers = new Dictionary<string, SceneTrigger>();   // scene key -> automatic start
 
         public static Config Load()
         {
@@ -65,6 +66,9 @@ namespace GameSwitcher
                     Display = couch.Str("Display").Length > 0 ? couch.Str("Display") : "external",
                     AudioId = couch.Str("AudioId"), AudioName = couch.Str("AudioName"), Command = couch.Str("Command")
                 };
+            if (raw.Dict("Triggers") is Dictionary<string, object> triggers)
+                foreach (var t in triggers)
+                    if (c.Scenes.Any(sc => sc.Key == t.Key)) c.Triggers[t.Key] = SceneTrigger.Parse(t.Value as Dictionary<string, object>);
             return c;
         }
 

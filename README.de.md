@@ -4,7 +4,7 @@
 
 [English](README.md) | **Deutsch**
 
-Schaltet unter Windows 11 automatisch um, sobald du ein Spiel oder ein beliebiges anderes Programm startest – und auf Wunsch danach alles wieder zurück. Mit **Szenen** schaltest du dieselben Einstellungen auch von Hand ein, z. B. für einen Filmabend.
+Schaltet unter Windows 11 automatisch um, sobald du ein Spiel oder ein beliebiges anderes Programm startest – und auf Wunsch danach alles wieder zurück. Mit **Szenen** schaltest du dieselben Einstellungen auch von Hand ein, per Tastenkürzel oder **automatisch** – z. B. abends, am Akku, wenn das Headset steckt oder wenn du nicht am PC bist.
 
 ![GameSwitcher](assets/screenshot.png)
 
@@ -31,7 +31,7 @@ Schaltet unter Windows 11 automatisch um, sobald du ein Spiel oder ein beliebige
 - **Start über GameSwitcher:** Spiele, die aus der Liste, über **Zuletzt gespielt** im Tray-Menü oder über eine Desktop-Verknüpfung von GameSwitcher (Rechtsklick auf ein Spiel) gestartet werden, bekommen ihr Profil *vor* dem Start – wichtig für Spiele, die HDR oder die Auflösung nur beim Start prüfen. Langsame Launcher bekommen bis zu zwei Minuten Zeit.
 - **Tastenkürzel** (Standard Strg+Alt+G) für einen manuellen Spielmodus, z. B. für Emulatoren oder Browserspiele.
 - **Nicht nur für Spiele:** Jedes Programm kann ein Profil bekommen, z. B. ein Videoplayer mit HDR oder Teams mit Headset und Mikrofon (siehe [Programme und Szenen](#programme-und-szenen)).
-- **Szenen:** Profile ohne Programm, z. B. „Filmabend“ mit HDR und Ton über den Fernseher, die du im Fenster oder im Tray-Menü ein- und ausschaltest (siehe [Programme und Szenen](#programme-und-szenen)).
+- **Szenen:** Profile ohne Programm, z. B. „Filmabend“ mit HDR und Ton über den Fernseher, die du im Fenster, im Tray-Menü oder per Tastenkürzel ein- und ausschaltest – oder die automatisch starten, nach Uhrzeit, Akku, Audiogerät oder Abwesenheit (siehe [Programme und Szenen](#programme-und-szenen)).
 - Reagiert innerhalb von etwa einer Sekunde.
 
 **Im Alltag**
@@ -76,19 +76,38 @@ Wie bei Spielen wird alles angewendet, sobald das Programm läuft, und etwa 10 S
 
 ### Szenen
 
-Eine Szene ist ein Profil ohne Programm, das du von Hand ein- und ausschaltest.
+Eine Szene ist ein Profil ohne Programm, das du von Hand ein- und ausschaltest – oder das sich mit **„Automatik…“** von selbst einschaltet.
 
 1. **Anlegen:** unten auf **„Hinzufügen…“ → „Neue Szene…“** klicken und einen Namen eingeben, z. B. „Filmabend“. Die Szene startet als Kopie des Standardprofils und ist rechts unter **Profil** als „Szene: Filmabend“ ausgewählt.
 2. **Einstellen:** rechts anhaken, was passieren soll, z. B. HDR einschalten, Ton über den Fernseher, Bildschirm-Standby verhindern. Mit „am Ende … wiederherstellen“ legst du fest, was beim Ausschalten zurückgesetzt wird. Alles wird sofort gespeichert.
 3. **Ein- und ausschalten:** im Fenster mit **„Starten“** / **„Beenden“** unter dem Profil oder im Tray-Menü (Rechtsklick auf das Symbol) unter **„Szenen“** – die aktive Szene hat ein Häkchen, ein zweiter Klick schaltet sie aus. Oben im Fenster steht dann „Aktiv: Filmabend“.
 
 Gut zu wissen:
-- Eine laufende Szene hat **Vorrang vor Spielen**. Schaltest du sie aus, bekommt ein laufendes Spiel sein Profil sofort zurück.
+- Eine von Hand gestartete Szene hat **Vorrang vor Spielen**. Schaltest du sie aus, bekommt ein laufendes Spiel sein Profil sofort zurück.
 - Wählst du eine andere Szene, wechselt GameSwitcher direkt dorthin.
 - Eine Szene läuft, bis du sie ausschaltest. Während einer Pause wird sie zurückgenommen und danach wieder angewendet.
 - **„Szene umbenennen…“** und **„Szene löschen“** stehen neben „Starten“. Grafik pro Programm und die Sperre der Windows-Taste gibt es bei Szenen nicht, weil sie ein Programm brauchen.
 
 Ideen: **Filmabend** (HDR, Ton über den Fernseher, kein Standby), **Videocall** (Headset und Mikrofon, Lautstärke 60 %), **Konzentriert arbeiten** (Discord und Steam schließen und am Ende wieder starten).
+
+### Automatik
+
+Mit **„Automatik…“** unter einer Szene legst du fest, wann sie von selbst startet. Sie läuft, solange **alle** gewählten Bedingungen zutreffen, und endet, sobald eine davon nicht mehr zutrifft:
+
+| Bedingung | Beispiel |
+| --- | --- |
+| **Zeitraum** und Wochentage (auch über Mitternacht) | „Feierabend“ Mo–Fr 18:00–23:00: Nachtlicht an, Lautstärke 30 % |
+| **Stromversorgung:** am Akku oder am Netzteil | „Unterwegs“ am Akku: Energiesparplan, 60 Hz, Helligkeit 50 % |
+| **Audiogerät angeschlossen** (Ausgabe oder Mikrofon) | „Headset“: Ton und Mikrofon aufs Headset, sobald der Dongle steckt |
+| **Abwesend** seit mindestens N Minuten | „Pause“: Lautstärke runter, Energiesparplan; endet bei der ersten Mausbewegung |
+
+Dazu kann jede Szene ein **eigenes Tastenkürzel** bekommen, mit dem du sie von überall ein- und ausschaltest – auch ohne Bedingungen.
+
+Gut zu wissen:
+- **Vorrang:** von Hand gestartete Szenen und der manuelle Spielmodus > laufende Spiele und Programme > automatisch gestartete Szenen. Startet ein Spiel, übernimmt es; endet es, kommt die automatische Szene zurück.
+- Schaltest du eine automatisch gestartete Szene von Hand aus, bleibt sie aus, bis ihre Bedingungen einmal enden (z. B. bis zum nächsten Abend).
+- Eine Bedingung muss ein paar Sekunden stabil sein, damit kurzes Flackern (Netzteil, Gerät verbindet neu) nichts umschaltet.
+- Im Tray-Menü sind automatische Szenen mit „· automatisch“ markiert; das Protokoll zeigt, wann eine Bedingung zutraf.
 
 ## Installation
 

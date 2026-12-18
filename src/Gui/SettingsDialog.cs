@@ -257,7 +257,7 @@ namespace GameSwitcher.Gui
         }
 
         // "Ctrl+Alt+G" from a key press; a hotkey needs at least one modifier
-        static string FormatHotkey(KeyEventArgs e)
+        internal static string FormatHotkey(KeyEventArgs e)
         {
             if (e.KeyCode == Keys.ControlKey || e.KeyCode == Keys.ShiftKey || e.KeyCode == Keys.Menu || e.KeyCode == Keys.LWin || e.KeyCode == Keys.RWin) return null;
             var parts = new List<string>();

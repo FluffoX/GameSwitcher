@@ -15,8 +15,9 @@ using static GameSwitcher.Strings;
 namespace GameSwitcher
 {
     // Background service with a tray icon. Detects running games and programs (the selected ones, optionally
-    // every game Windows knows), the manual game mode (hotkey) and scenes (tray menu), applies the actions of
-    // the matching profile, reverts them when the game exits and records play time.
+    // every game Windows knows), the manual game mode (hotkey) and scenes (tray menu, their own hotkeys or
+    // their conditions), applies the actions of the matching profile, reverts them when the game exits and
+    // records play time. Priority: chosen by hand > running games > scenes started by their conditions.
     static class Watcher
     {
         public static int Run()
@@ -50,6 +51,12 @@ namespace GameSwitcher
         Dictionary<string, GameRef> autoMap = new Dictionary<string, GameRef>();      // games Windows knows (GameConfigStore)
         DateTime autoMapTime = DateTime.MinValue;
         GameRef manual;   // manual game mode or a scene, chosen by hotkey or tray menu (null: none)
+        readonly TriggerState triggers = new TriggerState();   // scenes whose conditions hold
+        readonly Dictionary<string, (HotkeyWindow Window, string Text)> sceneHotkeys = new Dictionary<string, (HotkeyWindow, string)>();
+        readonly Dictionary<string, string> failedSceneHotkeys = new Dictionary<string, string>();   // logged once per text
+        readonly Dictionary<string, string> triggerWhy = new Dictionary<string, string>();   // for the log when a condition is removed
+        HashSet<string> audioIds = new HashSet<string>();
+        DateTime audioTime = DateTime.MinValue;
         GameRef active;
         int idleSeconds;
         readonly Dictionary<string, (string Name, DateTime Last)> play = new Dictionary<string, (string, DateTime)>();
@@ -140,6 +147,7 @@ namespace GameSwitcher
                 hotkey.Unregister();
                 if (hotkeyText.Length > 0 && !hotkey.Register(hotkeyText)) Log.Write(T("log.hotkeyFailed", hotkeyText));
             }
+            UpdateSceneHotkeys();
             UpdateTrayTexts(Pause.Get());
         }
 
@@ -293,10 +301,24 @@ namespace GameSwitcher
 
         static string DisplayName(GameRef g) => g.Key == GameRef.ManualKey ? T("tray.manual") : g.Name;
 
-        // Manual game mode and scenes: choosing the active one turns it off, choosing another switches over
+        // chosen by hand > running games > scenes started by their conditions
+        int Rank(GameRef g) => manual != null && g.Key == manual.Key ? 3 : g.Manual ? 1 : 2;
+
+        // Manual game mode and scenes: choosing the active one turns it off, choosing another switches over.
+        // A scene its conditions started stays off once turned off, until the conditions end and hold again.
         void ToggleManual(GameRef wanted)
         {
-            manual = manual?.Key == wanted.Key ? null : wanted;
+            bool on = manual?.Key == wanted.Key || (GameRef.IsScene(wanted.Key) && active?.Key == wanted.Key);
+            if (on)
+            {
+                if (manual?.Key == wanted.Key) manual = null;
+                if (triggers.Wanted.Contains(wanted.Key)) triggers.Dismissed.Add(wanted.Key);
+            }
+            else
+            {
+                manual = wanted;
+                triggers.Dismissed.Remove(wanted.Key);
+            }
             Tick();
             if (active == null && manual != null) Tick();   // a switch ended the previous session: start the new one now
         }
@@ -330,11 +352,15 @@ namespace GameSwitcher
                 List<GameRef> running = GetRunningGames();
                 UpdatePlaytime(running);
                 if (manual != null) running.Insert(0, manual);
+                UpdateTriggers();
+                foreach (GameRef scene in config.Scenes)
+                    if (triggers.Wanted.Contains(scene.Key) && !triggers.Dismissed.Contains(scene.Key) && manual?.Key != scene.Key) running.Add(scene);
                 var paused = Pause.Get();
                 if (paused != null) running.Clear();
-                // a chosen scene or the manual game mode takes over from a running game; the game gets its
-                // session (and profile) back when the scene ends
-                if (manual != null && paused == null && active != null && active.Key != manual.Key) StopSession(takenOver: true);
+                // a chosen scene or the manual game mode takes over from a running game, a game from a scene its
+                // conditions started; the one taken over gets its session (and profile) back afterwards
+                if (paused == null && active != null && running.Count > 0 && running[0].Key != active.Key && Rank(running[0]) > Rank(active))
+                    StopSession(takenOver: true);
 
                 // a game started through GameSwitcher keeps its session while it is still loading;
                 // once it runs, its program paths are recorded (they were not known at session start)
@@ -389,6 +415,64 @@ namespace GameSwitcher
 
         #endregion
 
+        #region Scene conditions and hotkeys
+
+        void UpdateTriggers()
+        {
+            if (triggers.Wanted.Count == 0 && !config.Triggers.Values.Any(t => t.Automatic)) return;
+            // audio devices are listed every few seconds only
+            bool readAudio = (DateTime.Now - audioTime).TotalSeconds >= 5;
+            Surroundings s = Surroundings.Read(config.Triggers.Values, readAudio);
+            if (readAudio) { audioIds = s.AudioIds; audioTime = DateTime.Now; }
+            else s.AudioIds = audioIds;
+            foreach (var (key, on) in triggers.Update(config, s))
+            {
+                GameRef scene = config.Scenes.FirstOrDefault(sc => sc.Key == key);
+                string why = config.Triggers.TryGetValue(key, out SceneTrigger t) && t.Automatic ? t.Describe() : "";
+                if (on) triggerWhy[key] = why;
+                else if (why.Length == 0 && triggerWhy.TryGetValue(key, out string before)) why = before;
+                if (scene != null) Log.Write(T(on ? "log.triggerOn" : "log.triggerOff", scene.Name, why));
+            }
+        }
+
+        // Each scene can have its own hotkey; it switches the scene like its entry in the tray menu
+        void UpdateSceneHotkeys()
+        {
+            var wanted = config.Triggers.Where(t => t.Value.Hotkey.Length > 0 && t.Value.Hotkey != config.Hotkey)
+                                        .ToDictionary(t => t.Key, t => t.Value.Hotkey);
+            foreach (string key in sceneHotkeys.Keys.ToList())
+                if (!wanted.TryGetValue(key, out string text) || text != sceneHotkeys[key].Text)
+                {
+                    sceneHotkeys[key].Window.Dispose();
+                    sceneHotkeys.Remove(key);
+                }
+            foreach (var kv in wanted)
+            {
+                if (sceneHotkeys.ContainsKey(kv.Key)) continue;
+                if (failedSceneHotkeys.TryGetValue(kv.Key, out string failed) && failed == kv.Value) continue;
+                var window = new HotkeyWindow();
+                if (window.Register(kv.Value))
+                {
+                    string key = kv.Key;
+                    window.Pressed += (s, e) =>
+                    {
+                        GameRef scene = config.Scenes.FirstOrDefault(sc => sc.Key == key);
+                        if (scene != null) ToggleManual(scene);
+                    };
+                    sceneHotkeys[key] = (window, kv.Value);
+                    failedSceneHotkeys.Remove(key);
+                }
+                else
+                {
+                    window.Dispose();
+                    failedSceneHotkeys[kv.Key] = kv.Value;
+                    string name = config.Scenes.FirstOrDefault(sc => sc.Key == kv.Key)?.Name ?? kv.Key;
+                    Log.Write(T("log.sceneHotkeyFailed", kv.Value, name));
+                }
+            }
+        }
+
+        #endregion
 
         #region Windows key
 
@@ -569,7 +653,13 @@ namespace GameSwitcher
             foreach (GameRef scene in config.Scenes.OrderBy(sc => sc.Name, StringComparer.CurrentCultureIgnoreCase))
             {
                 GameRef target = scene;
-                var item = new ToolStripMenuItem(scene.Name) { Checked = manual?.Key == scene.Key };
+                config.Triggers.TryGetValue(scene.Key, out SceneTrigger trigger);
+                var item = new ToolStripMenuItem(trigger?.Automatic == true ? T("tray.sceneAuto", scene.Name) : scene.Name)
+                {
+                    Checked = manual?.Key == scene.Key || active?.Key == scene.Key,
+                    ShortcutKeyDisplayString = trigger?.Hotkey.Length > 0 ? trigger.Hotkey : null,
+                    ToolTipText = trigger?.Automatic == true ? trigger.Describe() : null
+                };
                 item.Click += (s, e) => ToggleManual(target);
                 miScenes.DropDownItems.Add(item);
             }
@@ -779,6 +869,8 @@ namespace GameSwitcher
             if (couch != null) { Couch.End(config.Couch, couch); couch = null; }
             tray.Visible = false;
             hotkey.Unregister();
+            foreach (var h in sceneHotkeys.Values) h.Window.Dispose();
+            sceneHotkeys.Clear();
             winKey?.Dispose(); winKey = null;
             ExitThread();
         }

@@ -58,9 +58,9 @@ namespace GameSwitcher.Gui
         readonly ListView list = new ListView();
         readonly ImageList images = new ImageList();
         readonly ListViewSorter sorter = new ListViewSorter();
-        readonly Label lblHdr, lblRunning, lblAudio, lblBattery, lblPause, lblSearch, lblActions, lblProfile, lblScriptStart, lblScriptEnd;
+        readonly Label lblHdr, lblRunning, lblAudio, lblBattery, lblPause, lblSearch, lblActions, lblProfile, lblScriptStart, lblScriptEnd, lblSceneAuto;
         readonly Label secDisplay, secAudio, secSystem, secInput, secPrograms, secGraphics, lblAutoHdr, lblGraphicsHint, lblHdrDisplay;
-        readonly Button btnToggleHdr, btnPause, btnRescan, btnAdd, btnRemove, btnStats, btnSettings, btnSceneToggle, btnSceneRename, btnSceneDelete;
+        readonly Button btnToggleHdr, btnPause, btnRescan, btnAdd, btnRemove, btnStats, btnSettings, btnSceneToggle, btnSceneRename, btnSceneDelete, btnSceneAuto;
         readonly Button btnCloseAdd, btnCloseRemove, btnStartAdd, btnStartRemove, btnScriptStart, btnScriptEnd;
         readonly LinkLabel lnkUpdate = new LinkLabel();
         readonly TextBox txtSearch = new TextBox(), txtScriptStart = new TextBox(), txtScriptEnd = new TextBox();
@@ -75,7 +75,7 @@ namespace GameSwitcher.Gui
         // Collapsible sections of the actions panel: header, ID (saved), text key, controls, actions counted as "active"
         readonly List<(Label Header, string Id, string TextKey, Control[] Members, string[] Actions)> sections;
         readonly ListBox lstClose, lstStart;
-        readonly FlowLayoutPanel statusPanel, searchPanel, bottom, actionsPanel, sceneRow;
+        readonly FlowLayoutPanel statusPanel, searchPanel, bottom, actionsPanel, sceneRow, sceneAutoRow, sceneBox;
         readonly StatusStrip statusBar = new StatusStrip();
         readonly ToolStripStatusLabel status = new ToolStripStatusLabel();
         readonly ContextMenuStrip menu = new ContextMenuStrip(), addMenu = new ContextMenuStrip(), pauseMenu = new ContextMenuStrip();
@@ -157,6 +157,13 @@ namespace GameSwitcher.Gui
             sceneRow = NewFlow(); sceneRow.Margin = new Padding(0, 2, 0, 0); sceneRow.Visible = false;
             btnSceneToggle = NewButton(); btnSceneRename = NewButton(); btnSceneDelete = NewButton();
             sceneRow.Controls.AddRange(new Control[] { btnSceneToggle, btnSceneRename, btnSceneDelete });
+            // when the scene starts by itself, and its own hotkey
+            sceneAutoRow = NewFlow(); sceneAutoRow.Margin = new Padding(0, 2, 0, 4); sceneAutoRow.Visible = false;
+            btnSceneAuto = NewButton();
+            lblSceneAuto = NewLabel(new Padding(6, 7, 3, 3)); lblSceneAuto.MaximumSize = new Size(innerWidth - Px(110), 0);
+            sceneAutoRow.Controls.AddRange(new Control[] { btnSceneAuto, lblSceneAuto });
+            sceneBox = NewFlow(); sceneBox.FlowDirection = FlowDirection.TopDown; sceneBox.Visible = false;
+            sceneBox.Controls.AddRange(new Control[] { sceneRow, sceneAutoRow });
 
             secDisplay = NewSection();
             chkHdr = NewCheck(0, 2);
@@ -239,7 +246,7 @@ namespace GameSwitcher.Gui
                                     chkScript, Hint("hint.script", chkScript), lblScriptStart, scriptStartRow, lblScriptEnd, scriptEndRow },
                     new[] { "CloseApps", "StartApps", "Script" }),
             };
-            actionsPanel.Controls.AddRange(new Control[] { lblActions, profileRow, hintProfile, chkOwnProfile, sceneRow });
+            actionsPanel.Controls.AddRange(new Control[] { lblActions, profileRow, hintProfile, chkOwnProfile, sceneBox });
             foreach (var s in sections)
             {
                 s.Header.Cursor = Cursors.Hand;
@@ -416,6 +423,8 @@ namespace GameSwitcher.Gui
             tips.SetToolTip(btnAdd, T("btn.addTip"));
             miAddFolder.Text = T("btn.addFolder"); miAddScene.Text = T("btn.addScene");
             btnSceneRename.Text = T("scene.rename"); btnSceneDelete.Text = T("scene.delete");
+            btnSceneAuto.Text = T("scene.auto");
+            tips.SetToolTip(btnSceneAuto, T("scene.autoTip"));
             tips.SetToolTip(btnSceneToggle, T("scene.toggleTip"));
             btnRemove.Text = T("btn.remove");
             btnStats.Text = T("btn.stats");
@@ -929,6 +938,7 @@ namespace GameSwitcher.Gui
             if (MessageBox.Show(this, T("scene.deleteConfirm", scene.Name), T("scene.delete"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             settings.Scenes.Remove(scene);
             settings.Profiles.Remove(scene.Key);
+            settings.Triggers.Remove(scene.Key);
             editKey = "";
             Save();
             UpdateProfileList();
@@ -952,6 +962,34 @@ namespace GameSwitcher.Gui
         {
             btnSceneToggle.Text = T(activeKey != null && activeKey == editKey ? "scene.stop" : "scene.start");
             btnSceneToggle.Enabled = !demo;
+            settings.Triggers.TryGetValue(editKey, out SceneTrigger t);
+            var parts = new List<string>();
+            if (t?.Automatic == true) parts.Add(T("scene.autoSummary", t.Describe()));
+            if (t?.Hotkey.Length > 0) parts.Add(T("scene.hotkeySummary", t.Hotkey));
+            lblSceneAuto.Text = parts.Count > 0 ? string.Join("\n", parts) : T("scene.autoNone");
+        }
+
+        // When the scene starts by itself (time, power source, audio device, away) and its own hotkey
+        void EditSceneTrigger()
+        {
+            GameRef scene = settings.Scenes.FirstOrDefault(sc => sc.Key == editKey);
+            if (scene == null) return;
+            List<AudioDevice> devices;
+            if (demo)
+                devices = new List<AudioDevice> { new AudioDevice { Id = "demo-headset", Name = "Headset (USB Audio)" }, new AudioDevice { Id = "demo-tv", Name = "TV (HDMI Audio)" } };
+            else
+                devices = (SafeGet(() => Audio.GetDevices(Audio.Output)) ?? new List<AudioDevice>())
+                    .Concat(SafeGet(() => Audio.GetDevices(Audio.Input)) ?? new List<AudioDevice>()).ToList();
+            settings.Triggers.TryGetValue(scene.Key, out SceneTrigger current);
+            SceneTrigger edited = TriggerDialog.Edit(this, scene.Name, current, devices, settings.Hotkey);
+            if (edited == null) return;
+            // the same hotkey on two scenes: the newer one keeps it
+            if (edited.Hotkey.Length > 0)
+                foreach (var other in settings.Triggers.Where(o => o.Key != scene.Key && o.Value.Hotkey == edited.Hotkey)) other.Value.Hotkey = "";
+            if (edited.Automatic || edited.Hotkey.Length > 0) settings.Triggers[scene.Key] = edited;
+            else settings.Triggers.Remove(scene.Key);
+            Save();
+            UpdateSceneButton();
         }
 
         #endregion
@@ -1089,7 +1127,7 @@ namespace GameSwitcher.Gui
         {
             bool editable = EditActions.Editable;
             chkOwnProfile.Visible = editKey.Length > 0 && !EditingScene;
-            sceneRow.Visible = EditingScene;
+            sceneBox.Visible = sceneRow.Visible = sceneAutoRow.Visible = EditingScene;
             UpdateSceneButton();
             lblActions.Text = EditingScene ? T("actions.titleScene") : T("actions.title");
             string profileHint = T(EditingScene ? "hint.scene" : "hint.profile");
@@ -1287,6 +1325,7 @@ namespace GameSwitcher.Gui
             btnSceneToggle.Click += (s, e) => ToggleScene();
             btnSceneRename.Click += (s, e) => RenameScene();
             btnSceneDelete.Click += (s, e) => DeleteScene();
+            btnSceneAuto.Click += (s, e) => EditSceneTrigger();
 
             // Refresh the display every 2 s, the service state and play time every 10 s
             timer.Tick += (s, e) =>

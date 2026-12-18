@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.0
+
+- **Automatic scenes:** a scene can now start by itself – *Automatic…* below the scene sets a time window with days (also across midnight), the power source (on battery / plugged in), a connected audio device (headset, dock, TV) and being away from the PC for some minutes. The scene runs while all chosen conditions hold and ends when one no longer does; conditions have to hold for a few seconds, so a short flicker does not switch anything.
+- **Hotkey per scene:** every scene can get its own global hotkey that turns it on and off, with or without conditions. The tray menu shows it next to the scene.
+- **Clear priority:** chosen by hand (scene or manual game mode) > running games and programs > scenes started by their conditions. A game takes over from an automatic scene, which comes back when the game ends. A scene turned off by hand while its conditions hold stays off until they end once.
+- The log notes when a scene's condition is met or no longer met.
+
 ## 2.6.0
 
 - **Scenes:** profiles without a program, e.g. “Movie night” with HDR and sound through the TV. Create them with *Add… → New scene…*, set their actions like any profile and turn them on and off with *Start* next to the profile or in the tray menu under *Scenes* (only shown once a scene exists). A running scene takes precedence over a game; the game gets its own profile back when the scene ends.
