@@ -68,6 +68,10 @@ namespace GameSwitcher.Gui
         readonly List<(string Action, Control[] Controls)> advanced = new List<(string, Control[])>();
         HashSet<string> advancedInUse = new HashSet<string>();   // advanced actions the shown profile uses (fixed while editing)
         const int ProcessesColumn = 5;
+        // The intended order of the actions panel. Windows Forms re-sorts children whose window is created later
+        // (when they are first shown) by their window order, which can move a section's options below another
+        // section's header; UpdateSections puts them back.
+        readonly List<Control> panelOrder = new List<Control>();
         readonly TextBox txtSearch = new TextBox(), txtScriptStart = new TextBox(), txtScriptEnd = new TextBox();
         readonly ComboBox cmbSource, cmbProfile, cmbDisplay, cmbAudio, cmbMic, cmbPower, cmbAutoHdr, cmbHdrDisplay;
         readonly CheckBox chkOnlySelected, chkOwnProfile;
@@ -260,6 +264,7 @@ namespace GameSwitcher.Gui
                 actionsPanel.Controls.AddRange(s.Members);
             }
             actionsPanel.Controls.Add(lnkMoreActions);
+            panelOrder.AddRange(actionsPanel.Controls.Cast<Control>());
 
             // Expert actions: hidden in the simple view unless the shown profile uses them (with their explanations)
             Control[] With(Control owner, params Control[] more) =>
@@ -1134,6 +1139,7 @@ namespace GameSwitcher.Gui
             int more = advanced.Count(x => !advancedInUse.Contains(x.Action) && !(EditingScene && (x.Action == "Gpu" || x.Action == "AutoHdr" || x.Action == "WinKey")));
             lnkMoreActions.Text = settings.ShowAdvanced ? T("actions.less") : T("actions.more", more);
             lnkMoreActions.Visible = settings.ShowAdvanced || more > 0;
+            KeepPanelOrder();
             actionsPanel.ResumeLayout();
         }
 
@@ -1149,6 +1155,12 @@ namespace GameSwitcher.Gui
         {
             list.Columns[ProcessesColumn].Width = settings.ShowAdvanced ? Px(300) : 0;
             UpdateSections();
+        }
+
+        void KeepPanelOrder()
+        {
+            for (int i = 0; i < panelOrder.Count; i++)
+                if (actionsPanel.Controls.GetChildIndex(panelOrder[i], false) != i) actionsPanel.Controls.SetChildIndex(panelOrder[i], i);
         }
 
         bool IsWinKeyControl(Control c) => c == chkWinKey || hints.Any(h => h.Label == c && h.Owner == chkWinKey);

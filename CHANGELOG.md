@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.1
+
+- Fixed: after switching to *Show more actions*, opening a collapsed section (e.g. *System*) could show its options below another section (e.g. *Graphics*). The actions panel now keeps its order whenever options are shown or hidden.
+
 ## 2.7.0
 
 - **Automatic scenes:** a scene can now start by itself – *Automatic…* below the scene sets a time window with days (also across midnight), the power source (on battery / plugged in), a connected audio device (headset, dock, TV) and being away from the PC for some minutes. The scene runs while all chosen conditions hold and ends when one no longer does; conditions have to hold for a few seconds, so a short flicker does not switch anything.
